@@ -99,7 +99,7 @@ jobs:
             quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
               set -euo pipefail
               printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
-              yum --disablerepo='*' --enablerepo=sif install -y -q qt5-qtbase-devel qt5-linguist
+              yum --disablerepo='*' --enablerepo=sif,sif-updates,sif-extras install -y -q qt5-qtbase-devel qt5-linguist
               bash packaging/appimage/build-appdir.sh
             "
 
@@ -144,7 +144,7 @@ jobs:
             quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
               set -euo pipefail
               printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
-              yum --disablerepo='*' --enablerepo=sif install -y -q qt5-qtbase-devel qt5-linguist rpm-build
+              yum --disablerepo='*' --enablerepo=sif,sif-updates,sif-extras install -y -q qt5-qtbase-devel qt5-linguist rpm-build
               bash packaging/rpm/build-rpm.sh
             "
           ls -lh dist/*.rpm
@@ -157,7 +157,7 @@ jobs:
 
   build-windows:
     name: Windows x64 (zip + installer)
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
