@@ -67,5 +67,5 @@ install -Dm644 debian/simple-image-filter.1 %{buildroot}%{_mandir}/man1/simple-i
 %{_mandir}/man1/simple-image-filter.1*
 
 %changelog
-* Wed Dec 31 2026 liuminghang <liuminghang0821@gmail.com> - %{version}-1
+* Thu Dec 31 2026 liuminghang <liuminghang0821@gmail.com> - %{version}-1
 - Release %{version}
