@@ -60,7 +60,7 @@ QT_QPA_PLATFORM=offscreen ./unit_tests
 
 仓库通过 Gitee 镜像同步到 GitHub（`dependon/simple-image-filter`）。
 
-- `.github/workflows/ci.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上编译并运行全部 55 个单元测试。
+- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上编译并运行全部 55 个单元测试。
 - `.github/workflows/release.yml`：推送版本 tag（`2.0.0` 或 `v2.0.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
 
 | 产物 | 构建环境 | 说明 |
