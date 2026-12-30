@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux-qt5:
+    name: Linux (Qt 5.15, no DTK)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qtbase5-dev qt5-qmake qttools5-dev-tools \
+            libgl1-mesa-dev libxkbcommon-dev pkg-config
+
+      - name: Build application
+        run: |
+          mkdir -p build-app && cd build-app
+          /usr/lib/qt5/bin/qmake ../simple-image-filter-process.pro CONFIG+=release VERSION=2.0.0
+          make -j"$(nproc)"
+
+      - name: Build unit tests
+        run: |
+          mkdir -p build-tests && cd build-tests
+          /usr/lib/qt5/bin/qmake ../tests/tests.pro CONFIG+=release
+          make -j"$(nproc)"
+
+      - name: Run unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./build-tests/unit_tests
+
+  windows-qt6:
+    name: Windows (Qt 6.8, MinGW)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 6.8.3 (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_mingw'
+          tools: 'tools_mingw1310,qt.tools.win64_mingw1310'
+          cache: true
+
+      - name: Configure toolchain PATH
+        shell: bash
+        run: |
+          QTDIR="${QT_ROOT_DIR:-$Qt6_DIR}"
+          echo "Qt dir: $QTDIR"
+          echo "$QTDIR/bin" >> "$GITHUB_PATH"
+          MINGW_BIN=$(ls -d "$QTDIR/../../Tools/mingw"*_64/bin 2>/dev/null | head -1)
+          if [ -z "$MINGW_BIN" ]; then
+            MINGW_BIN=$(ls -d /c/Qt/Tools/mingw*_64/bin 2>/dev/null | head -1)
+          fi
+          echo "MinGW bin: $MINGW_BIN"
+          [ -n "$MINGW_BIN" ] && echo "$MINGW_BIN" >> "$GITHUB_PATH"
+
+      - name: Build application
+        shell: bash
+        run: |
+          mkdir -p build-app && cd build-app
+          qmake ../simple-image-filter-process.pro CONFIG+=release VERSION=2.0.0
+          mingw32-make -j4
+
+      - name: Build unit tests
+        shell: bash
+        run: |
+          mkdir -p build-tests && cd build-tests
+          qmake ../tests/tests.pro CONFIG+=release
+          mingw32-make -j4
+
+      - name: Run unit tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ./build-tests/release/unit_tests.exe

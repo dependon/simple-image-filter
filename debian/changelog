@@ -1,5 +1,8 @@
-simple-image-filter (1.1.0) unstable; urgency=low
+simple-image-filter (2.0.0) unstable; urgency=medium
 
-  * Initial release.
+  * Release 2.0.0.
+  * New three-column workspace, realtime adjustments, 12 filter presets.
+  * Undo/redo stack with 50 steps, unified shortcuts, redesigned crop dialog.
+  * Default build without DTK and without QtSvg dependency.
 
- -- Deepin Packages Builder <liuminghang0821@gmail.com>  Mon, 13 Feb 2017 16:32:34 +0800
+ -- liuminghang <liuminghang0821@gmail.com>  Wed, 31 Dec 2026 01:00:00 +0800

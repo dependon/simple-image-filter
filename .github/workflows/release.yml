@@ -1,0 +1,306 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+      - 'v[0-9]*.[0-9]*.[0-9]*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, e.g. 2.0.0 (tag will be created if missing)'
+        required: true
+        default: '2.0.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-deb:
+    name: Debian package (.deb)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME}"
+          fi
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            qtbase5-dev qt5-qmake qttools5-dev-tools pkg-config \
+            debhelper dpkg-dev fakeroot libgl1-mesa-dev
+
+      - name: Update debian/changelog
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          {
+            echo "simple-image-filter (${VERSION}) unstable; urgency=medium"
+            echo
+            echo "  * Release ${VERSION}."
+            echo
+            echo " -- liuminghang <liuminghang0821@gmail.com>  $(date -R)"
+          } > debian/changelog
+          cat debian/changelog
+
+      - name: Build .deb
+        run: dpkg-buildpackage -us -uc -b
+
+      - name: Collect artifact
+        run: |
+          mkdir -p dist
+          cp ../simple-image-filter_${{ steps.ver.outputs.version }}_amd64.deb dist/
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+
+  build-appimage:
+    name: AppImage (CentOS 7 / glibc 2.17)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME}"
+          fi
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build AppDir inside manylinux2014 (CentOS 7) container
+        run: |
+          mkdir -p dist
+          chmod +x packaging/appimage/*.sh
+          docker run --rm \
+            -v "$PWD":/workspace -w /workspace \
+            -e VERSION="${{ steps.ver.outputs.version }}" \
+            -e OUT=/workspace/dist \
+            quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
+              set -euo pipefail
+              printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
+              yum --disablerepo='*' --enablerepo=sif install -y -q qt5-qtbase-devel qt5-linguist
+              bash packaging/appimage/build-appdir.sh
+            "
+
+      - name: Pack AppImage
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}" bash packaging/appimage/pack-appimage.sh
+          ls -lh dist/*.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+  build-rpm:
+    name: RPM (CentOS 7 / el7)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME}"
+          fi
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Build RPM inside manylinux2014 (CentOS 7) container
+        run: |
+          mkdir -p dist
+          chmod +x packaging/rpm/build-rpm.sh
+          docker run --rm \
+            -v "$PWD":/workspace -w /workspace \
+            -e VERSION="${{ steps.ver.outputs.version }}" \
+            -e OUT=/workspace/dist \
+            quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
+              set -euo pipefail
+              printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
+              yum --disablerepo='*' --enablerepo=sif install -y -q qt5-qtbase-devel qt5-linguist rpm-build
+              bash packaging/rpm/build-rpm.sh
+            "
+          ls -lh dist/*.rpm
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows x64 (zip + installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME}"
+          fi
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Install Qt 6.8.3 (MinGW)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'win64_mingw'
+          tools: 'tools_mingw1310,qt.tools.win64_mingw1310'
+          cache: true
+
+      - name: Configure toolchain PATH
+        shell: bash
+        run: |
+          QTDIR="${QT_ROOT_DIR:-$Qt6_DIR}"
+          echo "Qt dir: $QTDIR"
+          echo "$QTDIR/bin" >> "$GITHUB_PATH"
+          MINGW_BIN=$(ls -d "$QTDIR/../../Tools/mingw"*_64/bin 2>/dev/null | head -1)
+          if [ -z "$MINGW_BIN" ]; then
+            MINGW_BIN=$(ls -d /c/Qt/Tools/mingw*_64/bin 2>/dev/null | head -1)
+          fi
+          echo "MinGW bin: $MINGW_BIN"
+          [ -n "$MINGW_BIN" ] && echo "$MINGW_BIN" >> "$GITHUB_PATH"
+
+      - name: Build application
+        shell: bash
+        run: |
+          mkdir -p build-app && cd build-app
+          qmake ../simple-image-filter-process.pro CONFIG+=release VERSION=${{ steps.ver.outputs.version }}
+          mingw32-make -j4
+
+      - name: Build and run unit tests
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          mkdir -p build-tests && cd build-tests
+          qmake ../tests/tests.pro CONFIG+=release
+          mingw32-make -j4
+          ./release/unit_tests.exe
+
+      - name: Package portable zip
+        shell: bash
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          mkdir -p dist/simple-image-filter/translations
+          cp build-app/release/simple-image-filter.exe dist/simple-image-filter/
+          cp src/icon/256x256/simple-image-filter.png dist/simple-image-filter/
+          for ts in src/translations/*.ts; do
+            lrelease "$ts" -qm "dist/simple-image-filter/translations/$(basename "${ts%.ts}").qm" >/dev/null
+          done
+          windeployqt --release --compiler-runtime --no-translations \
+            dist/simple-image-filter/simple-image-filter.exe
+          if command -v 7z >/dev/null 2>&1; then
+            (cd dist && 7z a -tzip "simple-image-filter-${VERSION}-windows-x64.zip" "simple-image-filter" >/dev/null)
+          else
+            powershell -NoProfile -Command "Compress-Archive -Path 'dist/simple-image-filter' -DestinationPath 'dist/simple-image-filter-${VERSION}-windows-x64.zip' -Force"
+          fi
+
+      - name: Build NSIS installer
+        shell: bash
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          if ! command -v makensis >/dev/null 2>&1; then
+            choco install nsis -y --no-progress
+          fi
+          APP_DIR="$(cygpath -w "$PWD/dist/simple-image-filter")"
+          OUT_FILE="$(cygpath -w "$PWD/dist/simple-image-filter-${VERSION}-windows-x64-setup.exe")"
+          makensis -DVERSION="$VERSION" -DAPP_DIR="$APP_DIR" -DOUT_FILE="$OUT_FILE" \
+            packaging/windows/installer.nsi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            dist/*.zip
+            dist/*-setup.exe
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub Release
+    needs: [ build-deb, build-appimage, build-rpm, build-windows ]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            V="${{ github.event.inputs.version }}"
+          else
+            V="${GITHUB_REF_NAME}"
+          fi
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=$V" >> "$GITHUB_OUTPUT"
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: List release files
+        run: ls -lh dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: simple-image-filter ${{ steps.ver.outputs.version }}
+          body: |
+            ## simple-image-filter ${{ steps.ver.outputs.version }}
+
+            ### 下载 / Downloads
+
+            | 平台 | 文件 |
+            | --- | --- |
+            | Debian / Ubuntu | `simple-image-filter_${{ steps.ver.outputs.version }}_amd64.deb` |
+            | 通用 Linux（AppImage，glibc 2.17+） | `simple-image-filter-${{ steps.ver.outputs.version }}-x86_64.AppImage` |
+            | CentOS 7 / RHEL 7（RPM） | `simple-image-filter-${{ steps.ver.outputs.version }}-1.el7.x86_64.rpm` |
+            | Windows x64（便携版） | `simple-image-filter-${{ steps.ver.outputs.version }}-windows-x64.zip` |
+            | Windows x64（安装包） | `simple-image-filter-${{ steps.ver.outputs.version }}-windows-x64-setup.exe` |
+          files: dist/*
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

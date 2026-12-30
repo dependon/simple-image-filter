@@ -1,22 +1,28 @@
-.TH simple-image-filter 1  "September 15, 2021" "version 1" "General Commands Manual"
+.TH simple-image-filter 1  "December 31, 2026" "simple-image-filter 2.0.0" "General Commands Manual"
 
 .SH NAME
-simple\-image\-filter \-  Image Filter 
+simple\-image\-filter \- simple image processing tool
 
 .SH SYNOPSIS
 .B simple\-image\-filter
+.RI [ IMAGE ]
 
 .SH DESCRIPTION
-.B Image Filter 
-is an image processing software, can handle image rotation, clip, basic beautification, filter and other graph functions.
+.B simple-image-filter
+is a lightweight image processing application built with Qt. It can open an
+image from the command line, apply basic adjustments and filter presets, crop
+or resize the picture, and export it as PNG, JPG or WebP.
 
 .SH OPTIONS
-.PP
-This program does not accept any command line options.
+.TP
+.I IMAGE
+Optional path to an image file to open on startup.
 
-.PP
-This manual page was written by
-.MT dluyaning@\:gmail.com
- Lu YaNing
-.ME
-for the Debian project (and may be used by others).
+.SH FILES
+.TP
+.I /usr/share/simple-image-filter/translations
+Translation files installed with the application.
+
+.SH AUTHOR
+This manual page was written by Lu YaNing for the Debian project
+(and may be used by others).

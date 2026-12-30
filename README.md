@@ -1,39 +1,124 @@
-# simple-image-filter
-What is simple-image-filter？
-At present, simple-image-filter is a QT software that can handle image rotation, clipping, basic beauty, filter and other functions
-ImageProcess，using Qt,filter
-# dowload windows release
+# simple-image-filter · 简单图像处理工具
 
-https://github.com/dependon/simple-image-filter/releases/download/1.1.0/simple_image.exe
+基于 Qt 的轻量桌面图像处理工具，支持调色、滤镜、裁剪、尺寸调整、旋转翻转、原图对比与多格式导出。
 
-chineseweb:
-https://depend.lanzouo.com/i6tCpxdfg6d
-password:8s3b
+> v2.0 界面重构：常驻工具栏 + 三栏工作区 + 右侧属性面板，取代旧版隐藏式右键菜单与自动显隐悬浮条。
+> 设计稿与旧版审计/修复方案见 `design/` 目录（本地产物，不纳入仓库）。
 
-## arch linux install 
-yay -s simple-image-filter-git
+## 主要功能
 
-## deepin/debian build
-sudo apt install qtcreator 
+- **基础调整**：亮度、对比度、饱和度、色温、透明度，实时预览、双击滑块复位、直方图参考
+- **滤镜预设**：原图、暖阳胶片、冷调海风、老照片、经典黑白、磨皮柔焦、金属质感、反色、拉普拉斯锐化、Sobel 边缘、轮廓提取、二值化，带真实缩略图与强度调节
+- **裁剪与尺寸**：「裁剪画面」（框选构图）与「调整尺寸」（修改像素分辨率）明确分离
+- **视图操作**：棋盘格透明背景、锚点缩放、适应窗口、100%、按住 `Space` 或点击「对比原图」分割对比
+- **编辑安全**：50 步撤销/重做、操作前结果仲裁（只显示最新计算）、未导出关闭确认
+- **导入导出**：打开/拖放/粘贴图片；导出 PNG / JPG / WebP，可设置质量与透明通道
 
-git clone https://github.com/dependon/simple-image-filter.git
+## 快捷键
 
-mkdir build
+| 功能 | 快捷键 | 功能 | 快捷键 |
+|---|---|---|---|
+| 打开图片 | `Ctrl+O` | 粘贴图片 | `Ctrl+V` |
+| 撤销 / 重做 | `Ctrl+Z` / `Ctrl+Shift+Z`（或 `Ctrl+Y`） | 恢复原图 | `Ctrl+E` |
+| 导出图片 | `Ctrl+S` | 放大 / 缩小 | `Ctrl+=` / `Ctrl+-` |
+| 适应窗口 / 100% | `Ctrl+0` / `Ctrl+1` | 左右旋转 90° | `Ctrl+←` / `Ctrl+→` |
+| 按住对比原图 | `Space` | 快捷键帮助 | `F1` |
 
-cd build
+快捷键由 `src/core/shortcuts.h` 单一数据源维护，帮助面板与绑定完全一致。
 
-qmake ..
+## 构建
 
-make 
+需要 Qt 5.12+ 或 Qt 6 的 `core gui widgets concurrent` 模块（无需 DTK、无需 QtSvg），以及支持 C++17 的编译器；OpenMP 为可选项。
 
-## Dermabrasion filter
-[![gfQ4ld.png](https://z3.ax1x.com/2021/05/18/gfQ4ld.png)](https://imgtu.com/i/gfQ4ld)
+```bash
+mkdir build && cd build
+qmake ../simple-image-filter-process.pro VERSION=2.0.0
+make -j4
+```
 
-## more filter
-[![gfQ70P.png](https://z3.ax1x.com/2021/05/18/gfQ70P.png)](https://imgtu.com/i/gfQ70P)
+可选 qmake 参数：
 
+| 参数 | 说明 |
+|---|---|
+| `VERSION=2.0.0` | 指定写入程序的版本号（默认 `2.0.0`） |
+| `CONFIG+=use_dtk` | 在提供 `dtkwidget` 的环境中启用 DTK（默认关闭） |
+| `CONFIG+=no_openmp` | 关闭 OpenMP（旧工具链 / 精简构建） |
+| `CONFIG+=static_libstdcpp` | 静态链接 libstdc++/libgcc（兼容旧版发行版） |
+
+## 单元测试
+
+覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框及主窗口全流程，共 **8 个测试套件 / 55 个用例**。
+
+```bash
+mkdir build-tests && cd build-tests
+qmake ../tests/tests.pro
+make -j4
+QT_QPA_PLATFORM=offscreen ./unit_tests
+```
+
+## 持续集成与发布（GitHub Actions）
+
+仓库通过 Gitee 镜像同步到 GitHub（`dependon/simple-image-filter`）。
+
+- `.github/workflows/ci.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上编译并运行全部 55 个单元测试。
+- `.github/workflows/release.yml`：推送版本 tag（`2.0.0` 或 `v2.0.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
+
+| 产物 | 构建环境 | 说明 |
+|---|---|---|
+| `simple-image-filter_<版本>_amd64.deb` | Ubuntu 22.04 + Qt 5.15 | `dpkg-buildpackage` 打包，含桌面文件、图标、man 手册与翻译 |
+| `simple-image-filter-<版本>-x86_64.AppImage` | `manylinux2014`（CentOS 7 基线，glibc 2.17+）容器 | 捆绑 Qt 与依赖库，通用 Linux 便携包 |
+| `simple-image-filter-<版本>-1.el7.x86_64.rpm` | 同上容器 | CentOS 7 / RHEL 7 安装包，静态链接 libstdc++ |
+| `simple-image-filter-<版本>-windows-x64.zip` | Windows + Qt 6.8.3 MinGW | 便携压缩包（`windeployqt`） |
+| `simple-image-filter-<版本>-windows-x64-setup.exe` | 同上 | NSIS 安装程序 |
+
+发布步骤：
+
+```bash
+# 本地打 tag 并推送；Gitee 会同步到 GitHub 并触发 Release 工作流
+git tag 2.0.0
+git push origin master --tags
+```
+
+若 Gitee 镜像未同步 tag，可在 GitHub Actions 中手动执行 `Release` 工作流并填写 `version=2.0.0`。
+
+### 本地打包脚本
+
+```bash
+# 1) Debian / Ubuntu .deb（Debian/Ubuntu 主机，需 qtbase5-dev、qt5-qmake、qttools5-dev-tools、debhelper、fakeroot）
+dpkg-buildpackage -us -uc -b
+
+# 2) AppImage：先在 CentOS 7 / manylinux2014 容器生成 AppDir，再在主机压缩
+docker run --rm -v "$PWD":/workspace -w /workspace quay.io/pypa/manylinux2014_x86_64:latest \
+  bash -c 'yum install -y qt5-qtbase-devel qt5-linguist && bash packaging/appimage/build-appdir.sh'
+VERSION=2.0.0 bash packaging/appimage/pack-appimage.sh
+
+# 3) CentOS 7 RPM（在 CentOS 7 / manylinux2014 容器内）
+docker run --rm -v "$PWD":/workspace -w /workspace quay.io/pypa/manylinux2014_x86_64:latest \
+  bash -c 'yum install -y qt5-qtbase-devel qt5-linguist rpm-build && VERSION=2.0.0 bash packaging/rpm/build-rpm.sh'
+
+# 4) Windows：用 windeployqt 收集 Qt 运行库后打包 zip / NSIS
+```
+
+## 目录结构
+
+```
+src/
+  main.cpp                 应用入口（版本号、翻译路径）
+  application.h/.cpp       应用对象
+  core/                    撤销栈、异步滤镜管线、裁剪几何、导入导出、快捷键常量
+  ui/                      主窗口、工具轨、画布、属性面板、对话框、设计 Token 与图标
+  api/imageapi.cpp         原有滤镜算法（保留）
+  install/                 桌面入口文件
+  icon/                    应用图标（原图 / 256px / ico）
+tests/                     QtTest 单元测试（8 个套件 / 55 个用例）
+packaging/
+  appimage/                AppDir 构建与 AppImage 打包脚本
+  rpm/                     RPM spec 与 CentOS 7 构建脚本
+  windows/                 NSIS 安装脚本
+debian/                    Debian / Ubuntu 打包配置
+.github/workflows/         CI 与 Release 工作流
+```
 
 ## License
-simple-image-filter is released under GPLv3+. 
 
-Copyright (C) 2020 ~ 2022 LiuMingHang. 
+GPLv3+ · Copyright (C) 2020 ~ 2022 LiuMingHang

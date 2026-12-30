@@ -1,0 +1,58 @@
+QT += core gui widgets testlib concurrent
+
+CONFIG += console c++17
+CONFIG -= app_bundle
+
+TARGET = unit_tests
+TEMPLATE = app
+
+DEFINES += QT_DEPRECATED_WARNINGS
+
+QMAKE_CXXFLAGS += -fopenmp
+LIBS += -fopenmp
+
+INCLUDEPATH += \
+    ../src \
+    ../src/api \
+    ../src/core \
+    ../src/ui
+
+SOURCES += \
+    ../src/application.cpp \
+    ../src/api/imageapi.cpp \
+    ../src/core/undocontroller.cpp \
+    ../src/core/filterpipeline.cpp \
+    ../src/core/cropgeometry.cpp \
+    ../src/core/imageio.cpp \
+    ../src/ui/theme.cpp \
+    ../src/ui/icons.cpp \
+    ../src/ui/canvaswidget.cpp \
+    ../src/ui/inspectorpanel.cpp \
+    ../src/ui/dialogs.cpp \
+    ../src/ui/cropview.cpp \
+    ../src/ui/mainwindow.cpp \
+    tests.cpp \
+    test_undocontroller.cpp \
+    test_filterpipeline.cpp \
+    test_shortcuts.cpp \
+    test_cropgeometry.cpp \
+    test_imageio.cpp \
+    test_ui.cpp \
+    test_mainwindow.cpp
+
+HEADERS += \
+    ../src/application.h \
+    ../src/api/imageapi.h \
+    ../src/core/shortcuts.h \
+    ../src/core/undocontroller.h \
+    ../src/core/filterpipeline.h \
+    ../src/core/cropgeometry.h \
+    ../src/core/imageio.h \
+    ../src/ui/theme.h \
+    ../src/ui/icons.h \
+    ../src/ui/canvaswidget.h \
+    ../src/ui/inspectorpanel.h \
+    ../src/ui/dialogs.h \
+    ../src/ui/cropview.h \
+    ../src/ui/mainwindow.h \
+    testhelpers.h

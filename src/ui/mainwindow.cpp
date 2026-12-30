@@ -1,0 +1,821 @@
+/*
+ * Copyright (C) 2020 ~ 2022 LiuMingHang.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "mainwindow.h"
+#include "canvaswidget.h"
+#include "inspectorpanel.h"
+#include "dialogs.h"
+#include "core/shortcuts.h"
+#include "core/imageio.h"
+#include "core/undocontroller.h"
+#include "icons.h"
+#include "theme.h"
+
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QClipboard>
+#include <QCloseEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QImageReader>
+#include <QImageWriter>
+#include <QKeyEvent>
+#include <QLabel>
+#include <QMenu>
+#include <QMessageBox>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPushButton>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QShortcut>
+#include <QStackedLayout>
+#include <QStandardPaths>
+#include <QStyle>
+#include <QTimer>
+#include <QWindow>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+#include <cmath>
+#include <functional>
+
+namespace {
+
+const QColor kIconIdle("#A6AEBC");
+const QColor kIconActive("#9DC0FF");
+
+QToolButton *toolBtn(const QString &iconName, const QString &tip, QWidget *parent,
+                     const QString &objectName = QString())
+{
+    auto *b = new QToolButton(parent);
+    b->setIcon(ui::icon(iconName, kIconIdle));
+    b->setToolTip(tip);
+    b->setCursor(Qt::PointingHandCursor);
+    if (!objectName.isEmpty()) b->setObjectName(objectName);
+    return b;
+}
+
+QLabel *label(const QString &text, QWidget *parent, const QString &style = QString())
+{
+    auto *l = new QLabel(text, parent);
+    if (!style.isEmpty()) l->setStyleSheet(style);
+    return l;
+}
+
+QPoint globalPos(const QMouseEvent *event)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return event->globalPosition().toPoint();
+#else
+    return event->globalPos();
+#endif
+}
+
+} // namespace
+
+MainWindow::MainWindow(QWidget *parent)
+    : QWidget(parent)
+    , m_undo(new UndoController(50, this))
+    , m_toastTimer(new QTimer(this))
+{
+    setObjectName(QStringLiteral("mainWindow"));
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setWindowTitle(QStringLiteral("简单图像处理"));
+    setWindowIcon(QIcon(ui::icon(QStringLiteral("filter"), theme::accentColor()).pixmap(32, 32)));
+    resize(1280, 800);
+    setMinimumSize(1024, 680);
+    setStyleSheet(theme::qss() + QStringLiteral(
+        "QWidget#mainWindow { background: #181A1F; border: 1px solid #353B46; }"
+        "QToolButton[rail='true'] { background: transparent; border: 1px solid transparent;"
+        "border-radius: 10px; color: #A6AEBC; font-size: 11px; padding: 4px 0; }"
+        "QToolButton[rail='true']:hover { background: #313640; color: #EEF0F4; }"
+        "QToolButton[rail='true']:checked { background: #2A3D5C; border: 1px solid #4C8DF6; color: #9DC0FF; }"
+        "QToolButton[hdr='true'] { background: transparent; border: 1px solid transparent;"
+        "border-radius: 6px; padding: 5px 7px; }"
+        "QToolButton[hdr='true']:hover { background: #313640; }"
+        "QToolButton[hdr='true']:checked { background: #2A3D5C; border: 1px solid #4C8DF6; }"
+        "QToolButton[hdr='true']:disabled { opacity: 0.35; }"
+        "QLabel[pill='true'] { background: #272B33; border: 1px solid #2A2F38;"
+        "border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #A6AEBC; }"
+        "QLabel#titlebar { background: #20232A; border-bottom: 1px solid #353B46; }"
+        "QLabel#canvasBar { background: #20232A; border-bottom: 1px solid #353B46; }"
+        "QLabel#statusBar { background: #20232A; border-top: 1px solid #353B46; color: #717A89; font-size: 11px; }"
+        "QLabel#railBg { background: #20232A; border-right: 1px solid #353B46; }"
+        "QLabel#inspectorBg { background: #20232A; border-left: 1px solid #353B46; }"
+        "QLabel#crumb { font-size: 12px; color: #A6AEBC; }"
+        "QLabel#crumb b { color: #EEF0F4; font-weight: 600; }"
+        "QLabel#toast { background: #26332D; color: #B8F0D2; border: 1px solid #2E6B4C;"
+        "border-radius: 6px; padding: 8px 14px; font-size: 12px; }"
+        "QLabel#toast[error='true'] { background: #352527; color: #FFC7C7; border: 1px solid #7A3E42; }"
+    ));
+
+    buildUi();
+    bindShortcuts();
+    setEditingEnabled(false);
+    updateStatus();
+
+    connect(m_undo, &UndoController::imageChanged, this, &MainWindow::onUndoImageChanged);
+    connect(m_undo, &UndoController::stateChanged, this, [this](bool, bool, int) { updateStatus(); });
+    connect(FilterPipeline::instance(), &FilterPipeline::resultReady,
+            this, &MainWindow::onFilterResult);
+    connect(FilterPipeline::instance(), &FilterPipeline::runningChanged, this, [this](bool running) {
+        if (running) m_statusLabel->setText(QStringLiteral("处理中… 可继续调节，仅显示最新结果"));
+        else updateStatus();
+    });
+    connect(m_toastTimer, &QTimer::timeout, m_toast, &QWidget::hide);
+}
+
+MainWindow::~MainWindow() = default;
+
+void MainWindow::buildUi()
+{
+    auto *root = new QVBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+
+    // ---------- 标题栏 48px ----------
+    auto *titlebar = new QWidget(this);
+    titlebar->setObjectName(QStringLiteral("titlebar"));
+    titlebar->setFixedHeight(48);
+    auto *tb = new QHBoxLayout(titlebar);
+    tb->setContentsMargins(16, 0, 12, 0);
+    tb->setSpacing(10);
+
+    auto *brandIcon = new QLabel(titlebar);
+    brandIcon->setFixedSize(24, 24);
+    brandIcon->setPixmap(ui::icon(QStringLiteral("filter"), Qt::white).pixmap(20, 20));
+    brandIcon->setStyleSheet(QStringLiteral("background: #4C8DF6; border-radius: 7px;"));
+    brandIcon->setAlignment(Qt::AlignCenter);
+    tb->addWidget(brandIcon);
+    tb->addWidget(label(QStringLiteral("简单图像处理"), titlebar,
+                        QStringLiteral("font-weight: 600; font-size: 13px; color: #EEF0F4;")));
+
+    m_fileName = label(QStringLiteral("未打开图片"), titlebar,
+                       QStringLiteral("background: #272B33; border: 1px solid #2A2F38;"
+                                      "border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #A6AEBC;"));
+    m_fileMeta = label(QString(), titlebar, QStringLiteral("color: #717A89; font-size: 11px;"));
+    tb->addWidget(m_fileName);
+    tb->addWidget(m_fileMeta);
+    tb->addStretch();
+
+    m_undoBtn = toolBtn(QStringLiteral("undo"), QStringLiteral("撤销 (Ctrl+Z)"), titlebar, QStringLiteral("hdr"));
+    m_redoBtn = toolBtn(QStringLiteral("redo"), QStringLiteral("重做 (Ctrl+Shift+Z)"), titlebar, QStringLiteral("hdr"));
+    m_compareBtn = toolBtn(QStringLiteral("compare"), QStringLiteral("按住 Space 对比原图"), titlebar, QStringLiteral("hdr"));
+    m_compareBtn->setCheckable(true);
+    tb->addWidget(m_undoBtn);
+    tb->addWidget(m_redoBtn);
+    auto *sep = new QLabel(titlebar);
+    sep->setObjectName(QStringLiteral("separator"));
+    sep->setFixedSize(1, 20);
+    tb->addWidget(sep);
+    tb->addWidget(m_compareBtn);
+
+    auto *helpBtn = new QPushButton(QStringLiteral("? 帮助"), titlebar);
+    helpBtn->setFlat(true);
+    helpBtn->setObjectName(QStringLiteral("hdr"));
+    helpBtn->setToolTip(QStringLiteral("快捷键与帮助 (F1)"));
+    tb->addWidget(helpBtn);
+    connect(helpBtn, &QPushButton::clicked, this, [this] {
+        HelpDialog dlg(this);
+        dlg.exec();
+    });
+
+    auto *winMin = toolBtn(QStringLiteral("min"), QStringLiteral("最小化"), titlebar, QStringLiteral("hdr"));
+    auto *winMax = toolBtn(QStringLiteral("max"), QStringLiteral("最大化 / 还原"), titlebar, QStringLiteral("hdr"));
+    auto *winClose = toolBtn(QStringLiteral("close"), QStringLiteral("关闭"), titlebar, QStringLiteral("hdr"));
+    tb->addSpacing(4);
+    tb->addWidget(winMin);
+    tb->addWidget(winMax);
+    tb->addWidget(winClose);
+    connect(winMin, &QToolButton::clicked, this, &QWidget::showMinimized);
+    connect(winMax, &QToolButton::clicked, this, [this] { isMaximized() ? showNormal() : showMaximized(); });
+    connect(winClose, &QToolButton::clicked, this, &QWidget::close);
+    root->addWidget(titlebar);
+
+    // ---------- 主体三栏 ----------
+    auto *body = new QHBoxLayout;
+    body->setContentsMargins(0, 0, 0, 0);
+    body->setSpacing(0);
+
+    // 左侧工具轨 76px
+    auto *rail = new QWidget(this);
+    rail->setObjectName(QStringLiteral("railBg"));
+    rail->setFixedWidth(76);
+    auto *railLay = new QVBoxLayout(rail);
+    railLay->setContentsMargins(8, 14, 8, 14);
+    railLay->setSpacing(6);
+    railLay->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
+
+    auto makeRail = [this, rail](const QString &ic, const QString &txt, bool checkable) {
+        auto *b = new QToolButton(rail);
+        b->setProperty("rail", true);
+        b->setIcon(ui::icon(ic));
+        b->setIconSize(QSize(22, 22));
+        b->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
+        b->setText(txt);
+        b->setCheckable(checkable);
+        b->setFixedSize(60, 60);
+        b->setCursor(Qt::PointingHandCursor);
+        return b;
+    };
+    m_railOpen = makeRail(QStringLiteral("open"), QStringLiteral("打开"), false);
+    auto *railAdjust = makeRail(QStringLiteral("adjust"), QStringLiteral("调整"), true);
+    auto *railFilter = makeRail(QStringLiteral("filter"), QStringLiteral("滤镜"), true);
+    auto *railCrop = makeRail(QStringLiteral("crop"), QStringLiteral("裁剪"), true);
+    m_railExport = makeRail(QStringLiteral("export"), QStringLiteral("导出"), false);
+    m_railGroup = new QButtonGroup(this);
+    m_railGroup->addButton(railAdjust, 0);
+    m_railGroup->addButton(railFilter, 1);
+    m_railGroup->addButton(railCrop, 2);
+    railAdjust->setChecked(true);
+    railLay->addWidget(m_railOpen);
+    railLay->addWidget(railAdjust);
+    railLay->addWidget(railFilter);
+    railLay->addWidget(railCrop);
+    auto *railSep = new QLabel(rail);
+    railSep->setObjectName(QStringLiteral("separator"));
+    railSep->setFixedSize(36, 1);
+    railLay->addWidget(railSep, 0, Qt::AlignHCenter);
+    railLay->addWidget(m_railExport);
+    railLay->addStretch();
+
+    connect(m_railOpen, &QToolButton::clicked, this, &MainWindow::openFileDialog);
+    connect(m_railExport, &QToolButton::clicked, this, &MainWindow::exportImage);
+    connect(m_railGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked),
+            this, [this](QAbstractButton *btn) { m_inspector->setSelectedTab(m_railGroup->id(btn)); });
+    body->addWidget(rail);
+
+    // 中央画布
+    auto *canvasCol = new QWidget(this);
+    auto *colLay = new QVBoxLayout(canvasCol);
+    colLay->setContentsMargins(0, 0, 0, 0);
+    colLay->setSpacing(0);
+
+    auto *canvasBar = new QWidget(canvasCol);
+    canvasBar->setObjectName(QStringLiteral("canvasBar"));
+    canvasBar->setFixedHeight(44);
+    auto *cb = new QHBoxLayout(canvasBar);
+    cb->setContentsMargins(16, 0, 12, 0);
+    cb->setSpacing(8);
+    m_crumb = label(QStringLiteral("工作台 / <b>等待打开图片</b>"), canvasBar, QStringLiteral(""));
+    m_crumb->setObjectName(QStringLiteral("crumb"));
+    cb->addWidget(m_crumb);
+    cb->addStretch();
+
+    m_checkerBtn = toolBtn(QStringLiteral("grid"), QStringLiteral("棋盘格背景"), canvasBar, QStringLiteral("hdr"));
+    m_checkerBtn->setCheckable(true);
+    m_checkerBtn->setChecked(true);
+    cb->addWidget(m_checkerBtn);
+
+    auto *zoomIn = toolBtn(QStringLiteral("minus"), QStringLiteral("缩小 (Ctrl+-)"), canvasBar, QStringLiteral("hdr"));
+    m_zoomLabel = label(QStringLiteral("100%"), canvasBar,
+                        QStringLiteral("min-width: 52px; text-align: center; font-size: 12px; color: #EEF0F4;"));
+    m_zoomLabel->setAlignment(Qt::AlignCenter);
+    auto *zoomOut = toolBtn(QStringLiteral("plus"), QStringLiteral("放大 (Ctrl+=)"), canvasBar, QStringLiteral("hdr"));
+    auto *fitBtn = new QPushButton(QStringLiteral("适应窗口"), canvasBar);
+    fitBtn->setFlat(true);
+    auto *actualBtn = new QPushButton(QStringLiteral("100%"), canvasBar);
+    actualBtn->setFlat(true);
+    cb->addWidget(zoomIn);
+    cb->addWidget(m_zoomLabel);
+    cb->addWidget(zoomOut);
+    cb->addWidget(fitBtn);
+    cb->addWidget(actualBtn);
+    colLay->addWidget(canvasBar);
+
+    auto *stage = new QWidget(canvasCol);
+    m_stageStack = new QStackedLayout(stage);
+    m_stageStack->setContentsMargins(0, 0, 0, 0);
+    m_canvas = new CanvasWidget(stage);
+    m_stageStack->addWidget(m_canvas);
+
+    // 空状态引导（F01）
+    m_emptyWidget = new QWidget(stage);
+    m_emptyWidget->setStyleSheet(QStringLiteral("background: #15171C;"));
+    auto *emptyLay = new QVBoxLayout(m_emptyWidget);
+    emptyLay->setAlignment(Qt::AlignCenter);
+    auto *dropzone = new QFrame(m_emptyWidget);
+    dropzone->setObjectName(QStringLiteral("dropzone"));
+    dropzone->setFixedWidth(520);
+    dropzone->setStyleSheet(QStringLiteral(
+        "QFrame#dropzone { background: #1B1E24; border: 1.5px dashed #3E4653; border-radius: 14px; }"
+        "QFrame#dropzone QLabel { background: transparent; }"));
+    auto *dz = new QVBoxLayout(dropzone);
+    dz->setContentsMargins(40, 40, 40, 40);
+    dz->setSpacing(14);
+    dz->setAlignment(Qt::AlignCenter);
+    auto *ill = new QLabel(dropzone);
+    ill->setFixedSize(88, 88);
+    ill->setAlignment(Qt::AlignCenter);
+    ill->setPixmap(ui::icon(QStringLiteral("filter"), theme::accentColor()).pixmap(44, 44));
+    ill->setStyleSheet(QStringLiteral("background: #272B33; border: 1px solid #353B46; border-radius: 22px;"));
+    dz->addWidget(ill, 0, Qt::AlignCenter);
+    auto *dt = label(QStringLiteral("拖入图片，或点击打开"), dropzone,
+                     QStringLiteral("font-size: 20px; font-weight: 600; color: #EEF0F4;"));
+    dt->setAlignment(Qt::AlignCenter);
+    dz->addWidget(dt);
+    auto *dd = label(QStringLiteral("支持一键调色、滤镜、裁剪与导出，所有操作可随时撤销"), dropzone,
+                     QStringLiteral("font-size: 13px; color: #A6AEBC;"));
+    dd->setAlignment(Qt::AlignCenter);
+    dz->addWidget(dd);
+    auto *openBtn = new QPushButton(QStringLiteral("打开图片"), dropzone);
+    openBtn->setStyleSheet(QStringLiteral(
+        "QPushButton { background: #4C8DF6; color: #FFFFFF; border: 1px solid #4C8DF6;"
+        "border-radius: 6px; font-weight: 600; font-size: 13px; }"
+        "QPushButton:hover { background: #5D9BFA; }"));
+    openBtn->setFixedSize(140, 38);
+    openBtn->setCursor(Qt::PointingHandCursor);
+    dz->addWidget(openBtn, 0, Qt::AlignCenter);
+    connect(openBtn, &QPushButton::clicked, this, &MainWindow::openFileDialog);
+    auto *fmt = label(QStringLiteral("支持 JPG / PNG / WebP / BMP / TIFF · 单张最大 100 MB"), dropzone,
+                      QStringLiteral("font-size: 11px; color: #717A89;"));
+    fmt->setAlignment(Qt::AlignCenter);
+    dz->addWidget(fmt);
+    emptyLay->addWidget(dropzone, 0, Qt::AlignCenter);
+    auto *tips = label(QStringLiteral("<b>Ctrl O</b> 打开图片　　<b>Ctrl V</b> 粘贴剪贴板图片　　<b>F1</b> 查看全部快捷键"),
+                       m_emptyWidget, QStringLiteral("color: #717A89; font-size: 12px;"));
+    tips->setAlignment(Qt::AlignCenter);
+    emptyLay->addSpacing(26);
+    emptyLay->addWidget(tips);
+    m_stageStack->addWidget(m_emptyWidget);
+    m_stageStack->setCurrentWidget(m_emptyWidget);
+    colLay->addWidget(stage, 1);
+
+    // 底部状态栏 40px
+    auto *status = new QWidget(canvasCol);
+    status->setObjectName(QStringLiteral("statusBar"));
+    status->setFixedHeight(40);
+    auto *sb = new QHBoxLayout(status);
+    sb->setContentsMargins(16, 0, 16, 0);
+    sb->setSpacing(12);
+    m_statusLabel = label(QStringLiteral("就绪"), status);
+    sb->addWidget(m_statusLabel);
+    sb->addStretch();
+    m_historyLabel = label(QStringLiteral("历史 0 / 50"), status);
+    m_sizeLabel = label(QStringLiteral("—"), status);
+    m_statusZoom = label(QStringLiteral("100%"), status,
+                         QStringLiteral("color: #717A89; font-size: 11px;"));
+    sb->addWidget(m_historyLabel);
+    sb->addWidget(label(QStringLiteral("·"), status));
+    sb->addWidget(m_sizeLabel);
+    sb->addWidget(label(QStringLiteral("·"), status));
+    sb->addWidget(m_statusZoom);
+    colLay->addWidget(status);
+
+    body->addWidget(canvasCol, 1);
+    m_inspector = new InspectorPanel(this);
+    body->addWidget(m_inspector);
+    root->addLayout(body);
+
+    // Toast 浮层
+    m_toast = label(QString(), this, QStringLiteral(""));
+    m_toast->setObjectName(QStringLiteral("toast"));
+    m_toast->hide();
+
+    // 画布交互连接
+    connect(m_canvas, &CanvasWidget::zoomChanged, this, [this](int pct) {
+        const QString txt = QStringLiteral("%1%").arg(pct);
+        m_zoomLabel->setText(txt);
+        m_statusZoom->setText(txt);
+    });
+    connect(m_canvas, &CanvasWidget::fileDropped, this, &MainWindow::openImage);
+    connect(m_checkerBtn, &QToolButton::toggled, m_canvas, &CanvasWidget::setCheckerboard);
+    connect(zoomIn, &QToolButton::clicked, m_canvas, &CanvasWidget::zoomOut);
+    connect(zoomOut, &QToolButton::clicked, m_canvas, &CanvasWidget::zoomIn);
+    connect(fitBtn, &QPushButton::clicked, m_canvas, &CanvasWidget::fitWindow);
+    connect(actualBtn, &QPushButton::clicked, m_canvas, &CanvasWidget::actualSize);
+    connect(m_compareBtn, &QToolButton::toggled, this, &MainWindow::toggleCompare);
+    connect(m_undoBtn, &QToolButton::clicked, m_undo, &UndoController::undo);
+    connect(m_redoBtn, &QToolButton::clicked, m_undo, &UndoController::redo);
+
+    // 属性面板交互连接
+    connect(m_inspector, &InspectorPanel::tabChanged, this, [this](int idx) {
+        if (auto *b = m_railGroup->button(idx)) b->setChecked(true);
+        static const char *names[] = {"基础调整", "滤镜", "裁剪"};
+        m_crumb->setText(QStringLiteral("工作台 / <b>%1</b>").arg(
+            idx >= 0 && idx < 3 ? QString::fromLatin1(names[idx]) : QStringLiteral("编辑")));
+    });
+    connect(m_inspector, &InspectorPanel::previewRequested, this, [this](const FilterSpec &spec) {
+        if (m_committed.isNull()) return;
+        m_commitTaskId = 0;
+        FilterPipeline::instance()->request(m_committed, spec);
+    });
+    connect(m_inspector, &InspectorPanel::commitRequested, this,
+            [this](const FilterSpec &spec, const QString &label) {
+        if (m_committed.isNull()) return;
+        m_commitTaskId = FilterPipeline::instance()->request(m_committed, spec);
+        m_pendingCommitLabel = label;
+    });
+    connect(m_inspector, &InspectorPanel::resetOriginalRequested, this, [this] {
+        if (m_original.isNull()) return;
+        if (m_committed == m_original) {
+            showToast(QStringLiteral("当前已经是原图"));
+            return;
+        }
+        commitImage(m_original, QStringLiteral("恢复原图"));
+        m_inspector->resetAll();
+        m_inspector->setSourceImage(m_original);
+        showToast(QStringLiteral("已恢复原图，可按 Ctrl+Z 撤销"));
+    });
+    connect(m_inspector, &InspectorPanel::rotateRequested, this, [this](int angle) {
+        if (m_committed.isNull()) return;
+        QTransform t;
+        t.rotate(angle);
+        commitImage(m_committed.transformed(t, Qt::SmoothTransformation),
+                    angle < 0 ? QStringLiteral("左转 90°") : QStringLiteral("右转 90°"));
+    });
+    connect(m_inspector, &InspectorPanel::flipRequested, this, [this](Qt::Orientation o) {
+        if (m_committed.isNull()) return;
+        commitImage(m_committed.mirrored(o == Qt::Horizontal, o == Qt::Vertical),
+                    o == Qt::Horizontal ? QStringLiteral("水平翻转") : QStringLiteral("垂直翻转"));
+    });
+    connect(m_inspector, &InspectorPanel::cropDialogRequested, this,
+            [this](double ratio, CropShape shape) {
+        if (m_committed.isNull()) return;
+        CropDialog dlg(m_committed, ratio, shape, this);
+        if (dlg.exec() == QDialog::Accepted) {
+            const QImage result = dlg.croppedImage();
+            if (!result.isNull()) commitImage(result, QStringLiteral("裁剪画面"));
+        }
+    });
+    connect(m_inspector, &InspectorPanel::resizeDialogRequested, this, [this] {
+        if (m_committed.isNull()) return;
+        ResizeDialog dlg(m_committed.size(), this);
+        if (dlg.exec() == QDialog::Accepted) {
+            const auto opt = dlg.options();
+            const QImage result = m_committed.scaled(
+                opt.size, Qt::IgnoreAspectRatio,
+                opt.smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
+            commitImage(result, QStringLiteral("调整尺寸"));
+        }
+    });
+}
+
+void MainWindow::bindShortcuts()
+{
+    auto add = [this](const char *key, std::function<void()> fn) {
+        auto *sc = new QShortcut(QKeySequence(QString::fromLatin1(key)), this);
+        sc->setContext(Qt::WindowShortcut);
+        connect(sc, &QShortcut::activated, this, fn);
+    };
+    add(Shortcuts::Open,       [this] { openFileDialog(); });
+    add(Shortcuts::Paste,      [this] { pasteImage(); });
+    add(Shortcuts::Export,     [this] { exportImage(); });
+    add(Shortcuts::Undo,       [this] { m_undo->undo(); });
+    add(Shortcuts::Redo,       [this] { m_undo->redo(); });
+    add(Shortcuts::RedoAlt,    [this] { m_undo->redo(); });
+    add(Shortcuts::Reset,      [this] {
+        if (!m_original.isNull() && m_committed != m_original) {
+            commitImage(m_original, QStringLiteral("恢复原图"));
+            m_inspector->resetAll();
+            m_inspector->setSourceImage(m_original);
+            showToast(QStringLiteral("已恢复原图，可按 Ctrl+Z 撤销"));
+        }
+    });
+    add(Shortcuts::ZoomIn,     [this] { m_canvas->zoomIn(); });
+    add(Shortcuts::ZoomOut,    [this] { m_canvas->zoomOut(); });
+    add(Shortcuts::FitWindow,  [this] { m_canvas->fitWindow(); });
+    add(Shortcuts::ActualSize, [this] { m_canvas->actualSize(); });
+    add(Shortcuts::RotateLeft, [this] {
+        if (m_committed.isNull()) return;
+        QTransform t; t.rotate(-90);
+        commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("左转 90°"));
+    });
+    add(Shortcuts::RotateRight,[this] {
+        if (m_committed.isNull()) return;
+        QTransform t; t.rotate(90);
+        commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("右转 90°"));
+    });
+    add(Shortcuts::Help,       [this] { HelpDialog dlg(this); dlg.exec(); });
+    add(Shortcuts::Quit,       [this] { close(); });
+}
+
+void MainWindow::setEditingEnabled(bool enabled)
+{
+    for (QAbstractButton *b : m_railGroup->buttons()) b->setEnabled(enabled);
+    m_railExport->setEnabled(enabled);
+    m_compareBtn->setEnabled(enabled);
+    m_undoBtn->setEnabled(m_undo->canUndo());
+    m_redoBtn->setEnabled(m_undo->canRedo());
+    m_inspector->setEnabledEditing(enabled);
+    m_inspector->setEnabled(enabled);
+}
+
+void MainWindow::openImage(const QString &path)
+{
+    if (path.isEmpty()) return;
+    const ImageLoadResult loaded = ImageIO::load(path);
+    if (!loaded.ok()) {
+        showToast(loaded.error, true);
+        return;
+    }
+    const QImage img = loaded.image;
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    m_original = m_committed = m_current = img;
+    m_currentPath = path;
+    m_dirty = false;
+    m_undo->setInitial(img);
+    m_canvas->setOriginal(img);
+    m_canvas->setImage(img);
+    m_stageStack->setCurrentWidget(m_canvas);
+    m_pendingFit = true;
+    m_canvas->fitWindow();
+    m_inspector->resetAll();
+    m_inspector->setSelectedTab(0);
+    if (auto *b = m_railGroup->button(0)) b->setChecked(true);
+    m_inspector->setSourceImage(img);
+    m_inspector->setEnabledEditing(true);
+    setEditingEnabled(true);
+    m_crumb->setText(QStringLiteral("工作台 / <b>基础调整</b>"));
+    updateHeader();
+    updateStatus();
+    showToast(QStringLiteral("已打开 %1").arg(QFileInfo(path).fileName()));
+}
+
+void MainWindow::onUndoImageChanged(const QImage &image, const QString &label)
+{
+    if (image.isNull()) return;
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    m_committed = m_current = image;
+    m_dirty = (m_committed != m_original);
+    m_canvas->setImage(image);
+    m_inspector->setSourceImage(image);
+    updateStatus();
+    if (!label.isEmpty())
+        m_statusLabel->setText(QStringLiteral("已%1 · 可继续编辑").arg(label));
+}
+
+void MainWindow::onFilterResult(int taskId, const QImage &image)
+{
+    if (image.isNull() || m_committed.isNull()) return;
+    m_current = image;
+    m_canvas->setImage(image);
+    if (m_commitTaskId != 0 && taskId == m_commitTaskId) {
+        m_commitTaskId = 0;
+        m_undo->push(m_committed, image, m_pendingCommitLabel);
+        m_committed = image;
+        m_dirty = true;
+        m_inspector->setSourceImage(m_original); // 直方图显示原图分布
+        updateStatus();
+    }
+}
+
+void MainWindow::commitImage(const QImage &after, const QString &label)
+{
+    if (after.isNull() || after == m_committed) return;
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    m_undo->push(m_committed, after, label);
+    m_committed = m_current = after;
+    m_canvas->setImage(after);
+    m_inspector->setSourceImage(m_original);
+    m_dirty = true;
+    updateStatus();
+}
+
+void MainWindow::toggleCompare(bool on)
+{
+    m_canvas->setComparing(on || m_spaceCompare);
+    if (m_compareBtn->isChecked() != on)
+        m_compareBtn->setChecked(on);
+}
+
+void MainWindow::openFileDialog()
+{
+    const QString startDir = m_currentPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)
+        : QFileInfo(m_currentPath).absolutePath();
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("打开图片"), startDir,
+        QStringLiteral("图片文件 (*.png *.jpg *.jpeg *.webp *.bmp *.tif *.tiff *.gif);;所有文件 (*)"));
+    if (!path.isEmpty()) openImage(path);
+}
+
+void MainWindow::pasteImage()
+{
+    const QImage img = QApplication::clipboard()->image();
+    if (img.isNull()) {
+        showToast(QStringLiteral("剪贴板中没有图片"), true);
+        return;
+    }
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    m_original = m_committed = m_current = img.convertToFormat(QImage::Format_ARGB32);
+    m_currentPath.clear();
+    m_dirty = true;
+    m_undo->setInitial(m_original);
+    m_canvas->setOriginal(m_original);
+    m_canvas->setImage(m_original);
+    m_stageStack->setCurrentWidget(m_canvas);
+    m_pendingFit = true;
+    m_canvas->fitWindow();
+    m_inspector->resetAll();
+    m_inspector->setSelectedTab(0);
+    if (auto *b = m_railGroup->button(0)) b->setChecked(true);
+    m_inspector->setSourceImage(m_original);
+    m_inspector->setEnabledEditing(true);
+    setEditingEnabled(true);
+    updateHeader();
+    updateStatus();
+    showToast(QStringLiteral("已粘贴剪贴板图片"));
+}
+
+void MainWindow::exportImage()
+{
+    if (m_committed.isNull()) return;
+    ExportDialog dlg(ImageIO::defaultExportName(m_currentPath), m_current.hasAlphaChannel(), this);
+    if (dlg.exec() != QDialog::Accepted) return;
+    const auto opt = dlg.options();
+    QString dir = m_currentPath.isEmpty()
+        ? QStandardPaths::writableLocation(QStandardPaths::PicturesLocation)
+        : QFileInfo(m_currentPath).absolutePath();
+    QString fileName = opt.filePath;
+    if (QFileInfo(fileName).isAbsolute()) {
+        dir = QFileInfo(fileName).absolutePath();
+        fileName = QFileInfo(fileName).fileName();
+    }
+    ExportConfig cfg;
+    cfg.format = opt.format;
+    cfg.quality = opt.quality;
+    cfg.keepAlpha = opt.keepAlpha;
+    const ExportResult res = ImageIO::save(m_current, dir, fileName, cfg);
+    if (!res.ok) {
+        showToast(res.error, true);
+        return;
+    }
+    m_dirty = false;
+    showToast(QStringLiteral("已导出到 %1").arg(QFileInfo(res.path).fileName()));
+}
+
+void MainWindow::showToast(const QString &text, bool error)
+{
+    m_toast->setText(text);
+    m_toast->setProperty("error", error);
+    m_toast->style()->unpolish(m_toast);
+    m_toast->style()->polish(m_toast);
+    m_toast->adjustSize();
+    m_toast->move((width() - m_toast->width()) / 2, height() - 40 - m_toast->height() - 14);
+    m_toast->raise();
+    m_toast->show();
+    m_toastTimer->start(2800);
+}
+
+void MainWindow::updateHeader()
+{
+    if (m_currentPath.isEmpty()) {
+        m_fileName->setText(m_original.isNull() ? QStringLiteral("未打开图片")
+                                                : QStringLiteral("剪贴板图片"));
+    } else {
+        m_fileName->setText(QFileInfo(m_currentPath).fileName());
+    }
+    m_fileMeta->setText(m_original.isNull() ? QString()
+        : QStringLiteral("%1 × %2").arg(m_original.width()).arg(m_original.height()));
+    setWindowTitle(m_original.isNull() ? QStringLiteral("简单图像处理")
+        : m_fileName->text() + QStringLiteral(" — 简单图像处理"));
+}
+
+void MainWindow::updateStatus()
+{
+    m_undoBtn->setEnabled(m_undo->canUndo());
+    m_redoBtn->setEnabled(m_undo->canRedo());
+    m_historyLabel->setText(QStringLiteral("历史 %1 / %2").arg(m_undo->count()).arg(m_undo->maxSteps()));
+    m_sizeLabel->setText(m_current.isNull() ? QStringLiteral("—")
+        : QStringLiteral("%1 × %2").arg(m_current.width()).arg(m_current.height()));
+    if (!FilterPipeline::instance()->isRunning() && !m_current.isNull())
+        m_statusLabel->setText(m_dirty ? QStringLiteral("● 已应用编辑，可随时撤销")
+                                       : QStringLiteral("● 已就绪"));
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (m_dirty) {
+        auto ret = QMessageBox::question(this, QStringLiteral("退出确认"),
+            QStringLiteral("当前图片有尚未导出的编辑，确定要关闭吗？"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (ret != QMessageBox::Yes) {
+            event->ignore();
+            return;
+        }
+    }
+    FilterPipeline::instance()->cancelPending();
+    event->accept();
+}
+
+void MainWindow::keyPressEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Space && !event->isAutoRepeat() && !m_original.isNull()) {
+        m_spaceCompare = true;
+        m_canvas->setComparing(true);
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
+}
+
+void MainWindow::keyReleaseEvent(QKeyEvent *event)
+{
+    if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+        m_spaceCompare = false;
+        m_canvas->setComparing(m_compareBtn->isChecked());
+        event->accept();
+        return;
+    }
+    QWidget::keyReleaseEvent(event);
+}
+
+Qt::Edges MainWindow::edgeAt(const QPoint &pos) const
+{
+    constexpr int m = 6;
+    Qt::Edges e;
+    if (pos.x() <= m) e |= Qt::LeftEdge;
+    if (pos.x() >= width() - m) e |= Qt::RightEdge;
+    if (pos.y() <= m) e |= Qt::TopEdge;
+    if (pos.y() >= height() - m) e |= Qt::BottomEdge;
+    return e;
+}
+
+void MainWindow::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::LeftButton) {
+        const Qt::Edges edges = edgeAt(event->pos());
+#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+        // QWindow::startSystemResize 自 Qt 5.15 起提供
+        if (edges && windowHandle() && windowHandle()->startSystemResize(edges)) {
+            m_resizing = true;
+            event->accept();
+            return;
+        }
+#else
+        Q_UNUSED(edges)
+#endif
+        if (event->pos().y() < 48) {
+            m_titleDragging = true;
+            m_dragPos = globalPos(event) - frameGeometry().topLeft();
+            event->accept();
+            return;
+        }
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void MainWindow::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_resizing) return;
+    if (m_titleDragging) {
+        move(globalPos(event) - m_dragPos);
+        event->accept();
+        return;
+    }
+    const Qt::Edges edges = edgeAt(event->pos());
+    if (edges) {
+        if ((edges & (Qt::LeftEdge | Qt::RightEdge)) && (edges & (Qt::TopEdge | Qt::BottomEdge)))
+            setCursor(Qt::SizeFDiagCursor);
+        else if (edges & (Qt::LeftEdge | Qt::RightEdge))
+            setCursor(Qt::SizeHorCursor);
+        else
+            setCursor(Qt::SizeVerCursor);
+    } else {
+        unsetCursor();
+    }
+    QWidget::mouseMoveEvent(event);
+}
+
+void MainWindow::mouseReleaseEvent(QMouseEvent *event)
+{
+    m_titleDragging = false;
+    m_resizing = false;
+    QWidget::mouseReleaseEvent(event);
+}
+
+void MainWindow::mouseDoubleClickEvent(QMouseEvent *event)
+{
+    if (event->pos().y() < 48) {
+        isMaximized() ? showNormal() : showMaximized();
+        event->accept();
+        return;
+    }
+    QWidget::mouseDoubleClickEvent(event);
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    if (m_toast && m_toast->isVisible())
+        m_toast->move((width() - m_toast->width()) / 2, height() - 40 - m_toast->height() - 14);
+}
+
+void MainWindow::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    // 命令行启动时画布在 show() 前尺寸尚未确定，须在首次显示后重新适应窗口
+    if (m_pendingFit && m_canvas && m_canvas->hasImage()) {
+        m_pendingFit = false;
+        m_canvas->fitWindow();
+    }
+}

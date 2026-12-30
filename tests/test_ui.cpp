@@ -1,0 +1,274 @@
+/*
+ * Copyright (C) 2020 ~ 2022 LiuMingHang.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+#include "ui/canvaswidget.h"
+#include "ui/cropview.h"
+#include "ui/inspectorpanel.h"
+#include "ui/dialogs.h"
+#include "core/cropgeometry.h"
+#include "core/shortcuts.h"
+#include "testhelpers.h"
+
+#include <QtTest/QtTest>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QMimeData>
+#include <QCheckBox>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QSlider>
+#include <QSpinBox>
+#include <QTabWidget>
+#include <QTemporaryDir>
+
+// ===================== CanvasWidget =====================
+class TestCanvasAndCrop : public QObject
+{
+    Q_OBJECT
+private slots:
+    void canvasZoomAndState();
+    void canvasDragDrop();
+    void cropViewSelectionAndMouse();
+    void cropDialogNumericControls();
+};
+
+void TestCanvasAndCrop::canvasZoomAndState()
+{
+    CanvasWidget c;
+    c.resize(600, 400);
+    c.show();
+    QVERIFY(!c.hasImage());
+    const QImage img = TestHelpers::makeImage(1200, 800);
+    c.setImage(img);
+    QVERIFY(c.hasImage());
+    QCOMPARE(c.image().size(), img.size());
+
+    c.actualSize();
+    QCOMPARE(c.zoomPercent(), 100);
+    c.zoomIn();
+    QVERIFY(c.zoomPercent() > 100);
+    c.zoomOut();
+    QCOMPARE(c.zoomPercent(), 100);
+    for (int i = 0; i < 60; ++i) c.zoomIn();
+    QVERIFY(c.zoomPercent() <= 2000);
+    for (int i = 0; i < 120; ++i) c.zoomOut();
+    QVERIFY(c.zoomPercent() >= 3);
+    c.fitWindow();
+    QVERIFY(c.zoomPercent() > 3 && c.zoomPercent() < 100);
+
+    c.setCheckerboard(false);
+    QCOMPARE(c.checkerboard(), false);
+    c.setComparing(true);
+    QCOMPARE(c.comparing(), true);
+}
+
+void TestCanvasAndCrop::canvasDragDrop()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = TestHelpers::writePng(dir.filePath(QStringLiteral("drop.png")));
+    CanvasWidget c;
+    c.resize(400, 300);
+    c.show();
+    QSignalSpy spy(&c, &CanvasWidget::fileDropped);
+
+    auto *mime = new QMimeData;
+    mime->setUrls({QUrl::fromLocalFile(path)});
+    QDragEnterEvent enter(QPoint(10, 10), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+    c.handleDragEnter(&enter);
+    QCOMPARE(spy.count(), 0); // DragEnter 绝不加载
+
+    QDropEvent drop(QPoint(10, 10), Qt::CopyAction, mime, Qt::LeftButton, Qt::NoModifier);
+    c.handleDrop(&drop);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.first().at(0).toString(), path);
+    delete mime;
+
+    auto *badMime = new QMimeData;
+    badMime->setUrls({QUrl::fromLocalFile(dir.filePath(QStringLiteral("a.txt")))});
+    QDragEnterEvent badEnter(QPoint(10, 10), Qt::CopyAction, badMime, Qt::LeftButton, Qt::NoModifier);
+    c.handleDragEnter(&badEnter);
+    QVERIFY(!badEnter.isAccepted());
+    delete badMime;
+}
+
+void TestCanvasAndCrop::cropViewSelectionAndMouse()
+{
+    CropView view;
+    view.resize(640, 480);
+    view.show();
+    const QImage img = TestHelpers::makeImage(200, 150);
+    QSignalSpy spy(&view, &CropView::selectionChanged);
+    view.setImage(img);
+    QVERIFY(spy.count() >= 1);
+    const CropRect init = view.selection();
+    QVERIFY(init.width > 0 && init.height > 0);
+
+    view.setSelection(CropRect{20, 20, 100, 80});
+    QCOMPARE(view.selection(), (CropRect{20, 20, 100, 80}));
+    view.setAspectRatio(1.0);
+    QVERIFY(std::abs(view.selection().width - view.selection().height) <= 1);
+    view.setSelection(CropRect{9999, 9999, 500, 500});
+    QVERIFY(view.selection().x + view.selection().width <= img.width());
+
+    // 鼠标拖动选区内部，选区应移动且不越界
+    const QRectF selV = view.selectionViewRect();
+    const QPoint center = selV.center().toPoint();
+    QTest::mousePress(&view, Qt::LeftButton, Qt::NoModifier, center);
+    QTest::mouseMove(&view, center + QPoint(20, 10));
+    QTest::mouseRelease(&view, Qt::LeftButton, Qt::NoModifier, center + QPoint(20, 10));
+    QVERIFY(view.selection().x + view.selection().width <= img.width());
+    QVERIFY(view.selection().y + view.selection().height <= img.height());
+
+    view.setShape(CropShape::Ellipse);
+    const QImage cropped = view.croppedImage();
+    QCOMPARE(cropped.size(), QSize(view.selection().width, view.selection().height));
+    QCOMPARE(qAlpha(cropped.pixel(0, 0)), 0);
+    QCOMPARE(qAlpha(cropped.pixel(cropped.width() / 2, cropped.height() / 2)), 255);
+}
+
+void TestCanvasAndCrop::cropDialogNumericControls()
+{
+    const QImage img = TestHelpers::makeImage(200, 150);
+    CropDialog dlg(img, 1.0, CropShape::Rect);
+    auto *sx = dlg.findChild<QSpinBox *>(QStringLiteral("cropX"));
+    auto *sy = dlg.findChild<QSpinBox *>(QStringLiteral("cropY"));
+    auto *sw = dlg.findChild<QSpinBox *>(QStringLiteral("cropW"));
+    auto *sh = dlg.findChild<QSpinBox *>(QStringLiteral("cropH"));
+    QVERIFY(sx && sy && sw && sh);
+    QCOMPARE(sx->value(), dlg.selection().x);
+    QCOMPARE(sw->value(), dlg.selection().width);
+    QVERIFY(std::abs(dlg.selection().width - dlg.selection().height) <= 1);
+
+    sw->setValue(60);
+    QVERIFY(dlg.selection().width > 0 && dlg.selection().width <= img.width());
+    sx->setValue(10);
+    QCOMPARE(dlg.selection().x, 10);
+    const QImage out = dlg.croppedImage();
+    QCOMPARE(out.size(), QSize(dlg.selection().width, dlg.selection().height));
+}
+
+// ===================== Inspector & Dialogs =====================
+class TestInspectorAndDialogs : public QObject
+{
+    Q_OBJECT
+private slots:
+    void inspectorStatesAndSignals();
+    void inspectorFilterCards();
+    void resizeDialogRatioLock();
+    void exportDialogOptions();
+    void helpDialogShortcuts();
+};
+
+void TestInspectorAndDialogs::inspectorStatesAndSignals()
+{
+    InspectorPanel p;
+    auto *tabs = p.findChild<QTabWidget *>();
+    QVERIFY(tabs);
+    QCOMPARE(tabs->count(), 3);
+    p.setEnabledEditing(false);
+    for (int i = 0; i < 3; ++i) {
+        QVERIFY(!tabs->isTabEnabled(i));
+        QVERIFY(!tabs->widget(i)->isEnabled());
+    }
+    p.setEnabledEditing(true);
+    for (int i = 0; i < 3; ++i) QVERIFY(tabs->isTabEnabled(i));
+
+    QSignalSpy previewSpy(&p, &InspectorPanel::previewRequested);
+    QSignalSpy commitSpy(&p, &InspectorPanel::commitRequested);
+    QSignalSpy tabSpy(&p, &InspectorPanel::tabChanged);
+    p.setSelectedTab(1);
+    QCOMPARE(tabSpy.count(), 1);
+    QCOMPARE(p.selectedTab(), 1);
+    p.setSelectedTab(0);
+
+    QSlider *bright = p.findChild<QSlider *>(QStringLiteral("paramSlider0"));
+    QVERIFY(bright);
+    bright->setValue(30);
+    QCOMPARE(previewSpy.count(), 1);
+    QCOMPARE(previewSpy.first().at(0).value<FilterSpec>().brightness, 30);
+    emit bright->sliderReleased();
+    QCOMPARE(commitSpy.count(), 1);
+
+    p.resetAll();
+    QCOMPARE(p.currentSpec().brightness, 0);
+    QCOMPARE(p.currentSpec().opacity, 100);
+    QCOMPARE(p.currentSpec().kind, FilterKind::None);
+}
+
+void TestInspectorAndDialogs::inspectorFilterCards()
+{
+    InspectorPanel p;
+    const QImage img = TestHelpers::makeImage(64, 48);
+    p.setSourceImage(img);
+    const auto cards = p.findChildren<QPushButton *>(QStringLiteral("filterCard"));
+    QCOMPARE(cards.size(), 12);
+    for (auto *card : cards) {
+        auto *thumb = card->findChild<QLabel *>(QStringLiteral("thumb"));
+        QVERIFY(thumb);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        QVERIFY2(!thumb->pixmap().isNull(), qPrintable(card->text()));
+#else
+        QVERIFY2(thumb->pixmap() && !thumb->pixmap()->isNull(), qPrintable(card->text()));
+#endif
+    }
+    QSignalSpy previewSpy(&p, &InspectorPanel::previewRequested);
+    for (auto *card : cards) {
+        if (card->property("filterKind").toInt() == static_cast<int>(FilterKind::Gray)) {
+            card->click();
+            break;
+        }
+    }
+    QCOMPARE(previewSpy.count(), 1);
+    QCOMPARE(previewSpy.first().at(0).value<FilterSpec>().kind, FilterKind::Gray);
+}
+
+void TestInspectorAndDialogs::resizeDialogRatioLock()
+{
+    ResizeDialog dlg(QSize(200, 100));
+    auto *w = dlg.findChild<QSpinBox *>();
+    QVERIFY(w);
+    QList<QSpinBox *> spins = dlg.findChildren<QSpinBox *>();
+    QCOMPARE(spins.size(), 2);
+    spins[0]->setValue(400);
+    QCOMPARE(spins[1]->value(), 200);
+    QCOMPARE(dlg.options().size, QSize(400, 200));
+    auto *lock = dlg.findChild<QCheckBox *>();
+    lock->setChecked(false);
+    spins[1]->setValue(333);
+    QCOMPARE(spins[0]->value(), 400);
+    QCOMPARE(dlg.options().size, QSize(400, 333));
+}
+
+void TestInspectorAndDialogs::exportDialogOptions()
+{
+    ExportDialog dlg(QStringLiteral("sample_已编辑"), true);
+    auto *name = dlg.findChild<QLineEdit *>();
+    auto *fmt = dlg.findChild<QComboBox *>();
+    QVERIFY(name && fmt);
+    QCOMPARE(name->text(), QStringLiteral("sample_已编辑"));
+    QCOMPARE(fmt->count(), 3);
+    fmt->setCurrentIndex(1);
+    const ExportOptions o = dlg.options();
+    QCOMPARE(o.format, QStringLiteral("JPG"));
+    QCOMPARE(o.quality, 90);
+}
+
+void TestInspectorAndDialogs::helpDialogShortcuts()
+{
+    HelpDialog dlg;
+    const auto labels = dlg.findChildren<QLabel *>();
+    QString text;
+    for (auto *l : labels) text += l->text() + QStringLiteral("|");
+    for (const auto &e : Shortcuts::all())
+        QVERIFY2(text.contains(e.name), qPrintable(e.name));
+    QTest::keyClick(&dlg, Qt::Key_Escape);
+    QCOMPARE(dlg.result(), QDialog::Rejected);
+}
+
+QObject *g_tCanvasCrop = new TestCanvasAndCrop();
+QObject *g_tInspectorDialogs = new TestInspectorAndDialogs();
+#include "test_ui.moc"

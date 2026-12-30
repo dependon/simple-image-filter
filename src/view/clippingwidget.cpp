@@ -157,7 +157,7 @@ void ClippingWidget::init()
     connect(m_imgCropperLabel, &ClippingLabel::sigCroppedImageChanged,
             this, &ClippingWidget::onUpdatePreview);
 
-    m_btnChooseOriginalImagePath->setIcon(QIcon("res/select-file.ico"));
+    m_btnChooseOriginalImagePath->setIcon(QIcon(":/icon/open.svg"));
     m_btnChooseOriginalImagePath->setFixedWidth(30);
     connect(m_btnChooseOriginalImagePath, &QPushButton::clicked,
             this, &ClippingWidget::onChooseOriginalImage);
@@ -207,13 +207,13 @@ void ClippingWidget::init()
             this, &ClippingWidget::onShowRectBorder);
 
     setLabelColor(m_labelRectBorderColor, Qt::white);
-    m_btnChooseRectBorderCorlor->setIcon(QIcon("res/color-palette.ico"));
+    m_btnChooseRectBorderCorlor->setIcon(QIcon(":/icon/filter.svg"));
     m_btnChooseRectBorderCorlor->setFixedWidth(40);
     connect(m_btnChooseRectBorderCorlor, &QPushButton::clicked,
             this, &ClippingWidget::onChooseRectBorderColor);
 
     setLabelColor(m_labelDragSquareColor, Qt::white);
-    m_btnChooseDragSquareColor->setIcon(QIcon("res/color-palette.ico"));
+    m_btnChooseDragSquareColor->setIcon(QIcon(":/icon/filter.svg"));
     m_btnChooseDragSquareColor->setFixedWidth(40);
     connect(m_btnChooseDragSquareColor, &QPushButton::clicked,
             this, &ClippingWidget::onChooseDragSquareColor);

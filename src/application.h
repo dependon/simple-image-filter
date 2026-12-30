@@ -20,8 +20,8 @@
  */
 #ifndef APPLICATION_H
 #define APPLICATION_H
-#include "mainwidget.h"
 #include <QCoreApplication>
+#include <QImage>
 enum MenuItemId {
     IdNormal,
     IdBEEP,

@@ -11,105 +11,98 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 TARGET = simple-image-filter
 TEMPLATE = app
 CONFIG -= app_bundle
-CONFIG += c++11 link_pkgconfig
+CONFIG += c++17 link_pkgconfig
 
-QMAKE_CXXFLAGS += -fopenmp
-LIBS += -fopenmp
+# 版本号：可在命令行以 VERSION=x.y.z 覆盖（CI / 打包脚本使用）
+isEmpty(VERSION): VERSION = 2.0.0
+DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 
-qtHaveModule(dtkwidget){
-   PKGCONFIG += dtkwidget
-   DEFINES += USE_DTK
+# OpenMP 默认启用；CentOS 7 等旧工具链下可用 CONFIG+=no_openmp 关闭
+!contains(CONFIG, no_openmp) {
+    QMAKE_CXXFLAGS += -fopenmp
+    LIBS += -fopenmp
 }
-!isEmpty(target.path)
-# The following define makes your compiler emit warnings if you use
-# any feature of Qt which has been marked as deprecated (the exact warnings
-# depend on your compiler). Please consult the documentation of the
-# deprecated API in order to know how to port your code away from it.
-DEFINES += QT_DEPRECATED_WARNINGS
 
-# You can also make your code fail to compile if you use deprecated APIs.
-# In order to do so, uncomment the following line.
-# You can also select to disable deprecated APIs only up to a certain version of Qt.
-#DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+# 使用新版 gcc 但需要兼容旧版 libstdc++ 发行版时启用（如 CentOS 7）
+contains(CONFIG, static_libstdcpp) {
+    QMAKE_CXXFLAGS += -D_GLIBCXX_USE_CXX11_ABI=0
+    QMAKE_LFLAGS += -static-libstdc++
+    QMAKE_LFLAGS += -static-libgcc
+}
 
-CONFIG += c++11
-INCLUDEPATH +=  control \
-                thread \
-                view \
-                api
-SOURCES += \
-        main.cpp \
-        mainwidget.cpp \
-        application.cpp \
-        control/statusbarwidget.cpp \
-        control/pushbutton.cpp \
-        thread/imagethread.cpp \
-    view/clippinglabel.cpp \
-    view/clippingwidget.cpp \
-        view/imageview.cpp \
-        api/imageapi.cpp \
-    control/menu.cpp \
-    control/openimagebutton.cpp \
-    scaledialog.cpp \
-    control/dialog.cpp \
-    control/combox.cpp \
-    control/lineedit.cpp \
-    control/label.cpp \
-    control/spinbox.cpp \
-    transparencywidget.cpp \
-    control/toolbutton.cpp \
-    shortcut/shortcut.cpp \
-    help/helpwidget.cpp
+# Qt 5.9 的 qmake 尚不认识 c++17，可显式追加标准参数
+contains(CONFIG, force_cxx17) {
+    QMAKE_CXXFLAGS += -std=c++17
+}
 
-HEADERS += \
-        mainwidget.h \
-        application.h \
-        control/statusbarwidget.h \
-        control/pushbutton.h \
-        thread/imagethread.h \
-    view/clippinglabel.h \
-    view/clippingwidget.h \
-        view/imageview.h \
-        api/imageapi.h \
-    control/menu.h \
-    control/openimagebutton.h \
-    scaledialog.h \
-    control/dialog.h \
-    control/combox.h \
-    control/lineedit.h \
-    control/label.h \
-    control/spinbox.h \
-    transparencywidget.h \
-    control/toolbutton.h \
-    shortcut/shortcut.h \
-    help/helpwidget.h
-
-FORMS += \
-        mainwidget.ui \
-    scaledialog.ui \
-    transparencywidget.ui \
-    help/helpwidget.ui
-
-
-
-#./translation/
-#TRANSLATIONS += simple-image-filter_zh_CN.ts
-unix {
-CONFIG(release, debug|release) {
-    TRANSLATIONS = $$files($$PWD/translations/*.ts)
-    #遍历目录中的ts文件，调用lrelease将其生成为qm文件
-    for(tsfile, TRANSLATIONS) {
-        qmfile = $$replace(tsfile, .ts$, .qm)
-        system(lrelease $$tsfile -qm $$qmfile) | error("Failed to lrelease")
+# 默认无 DTK：仅在显式传入 CONFIG+=use_dtk 且系统提供 dtkwidget 时启用
+contains(CONFIG, use_dtk) {
+    qtHaveModule(dtkwidget) {
+        PKGCONFIG += dtkwidget
+        DEFINES += USE_DTK
     }
 }
-isEmpty(PREFIX){
-    PREFIX = /usr
+
+DEFINES += QT_DEPRECATED_WARNINGS
+
+win32: RC_ICONS = icon/simple-image-filter.ico
+
+INCLUDEPATH += \
+    api \
+    core \
+    ui \
+    view \
+    control
+
+SOURCES += \
+    main.cpp \
+    application.cpp \
+    api/imageapi.cpp \
+    core/undocontroller.cpp \
+    core/filterpipeline.cpp \
+    core/cropgeometry.cpp \
+    core/imageio.cpp \
+    ui/theme.cpp \
+    ui/icons.cpp \
+    ui/canvaswidget.cpp \
+    ui/inspectorpanel.cpp \
+    ui/dialogs.cpp \
+    ui/cropview.cpp \
+    ui/mainwindow.cpp \
+
+HEADERS += \
+    application.h \
+    api/imageapi.h \
+    core/shortcuts.h \
+    core/undocontroller.h \
+    core/filterpipeline.h \
+    core/cropgeometry.h \
+    core/imageio.h \
+    ui/theme.h \
+    ui/icons.h \
+    ui/canvaswidget.h \
+    ui/inspectorpanel.h \
+    ui/dialogs.h \
+    ui/cropview.h \
+    ui/mainwindow.h \
+
+# 在 qmake 阶段生成 .qm（所有平台），满足安装与便携包需要
+LRELEASE_BIN = $$shell_path($$[QT_INSTALL_BINS]/lrelease)
+win32: LRELEASE_BIN = $$LRELEASE_BIN.exe
+!exists($$LRELEASE_BIN) {
+    LRELEASE_BIN = lrelease
 }
+TS_FILES = $$files($$PWD/translations/*.ts)
+for(tsfile, TS_FILES) {
+    qmfile = $$replace(tsfile, \\.ts$, .qm)
+    system($$LRELEASE_BIN $$tsfile -qm $$qmfile)
+}
+
+unix {
+isEmpty(PREFIX): PREFIX = /usr
 }
 
 APPSHAREDIR = $${PREFIX}/share/simple-image-filter
-# Default rules for deployment.
 qnx: target.path = /tmp/$${TARGET}/bin
 else: unix:!android: target.path = $${PREFIX}/bin
 
@@ -119,37 +112,37 @@ translations.files = $$PWD/translations/*.qm
 desktop.path = $${PREFIX}/share/applications/
 desktop.files = $$PWD/install/simple-image-filter.desktop
 
-icon.path =$${PREFIX}/share/icons
-icon.files=$$PWD/icon/simple-image-filter.png
+icon.path = $${PREFIX}/share/icons/hicolor/256x256/apps
+icon.files = $$PWD/icon/256x256/simple-image-filter.png
 
 !isEmpty(target.path): INSTALLS += target translations icon desktop
 
-RESOURCES += \
-    qrc.qrc
+RESOURCES += qrc.qrc
+
 TRANSLATIONS += \
-    translations/simple-image-filter_en.ts \ #English
-    translations/simple-image-filter_zh_CN.ts \ #中文
-    translations/simple-image-filter_zh_TW.ts \ #中文繁体
-    translations/simple-image-filter_zh_HK.ts \ #粤语
-    translations/simple-image-filter_es.ts \ #西班牙语
-    translations/simple-image-filter_pl.ts \ #波兰语
-    translations/simple-image-filter_ja.ts \ #日语
-    translations/simple-image-filter_de.ts \ #德语
-    translations/simple-image-filter_ko.ts \ #韩语
-    translations/simple-image-filter_it.ts \ #意大利语
-    translations/simple-image-filter_fr.ts \ #法语
-    translations/simple-image-filter_ru.ts \ #俄语
-    translations/simple-image-filter_pt.ts \ #葡萄牙语
-    translations/simple-image-filter_pt_BR.ts \  #葡萄牙-巴西
-    translations/simple-image-filter_fi.ts \ #芬兰语
-    translations/simple-image-filter_vi.ts \ #越南
-    translations/simple-image-filter_tr.ts \ #土耳其
-    translations/simple-image-filter_th.ts \ #泰国
-    translations/simple-image-filter_hu.ts \ #匈牙利
-    translations/simple-image-filter_ro.ts \ #罗马尼亚
-    translations/simple-image-filter_nl.ts \ #荷兰语
-    translations/simple-image-filter_et.ts \ #爱沙尼亚语
-    translations/simple-image-filter_bg.ts \ #保加利亚语
-    translations/simple-image-filter_cs.ts \ #捷克语
-    translations/simple-image-filter_da.ts \ #丹麦语
-    translations/simple-image-filter_el.ts \ #希腊语
+    translations/simple-image-filter_en.ts \
+    translations/simple-image-filter_zh_CN.ts \
+    translations/simple-image-filter_zh_TW.ts \
+    translations/simple-image-filter_zh_HK.ts \
+    translations/simple-image-filter_es.ts \
+    translations/simple-image-filter_pl.ts \
+    translations/simple-image-filter_ja.ts \
+    translations/simple-image-filter_de.ts \
+    translations/simple-image-filter_ko.ts \
+    translations/simple-image-filter_it.ts \
+    translations/simple-image-filter_fr.ts \
+    translations/simple-image-filter_ru.ts \
+    translations/simple-image-filter_pt.ts \
+    translations/simple-image-filter_pt_BR.ts \
+    translations/simple-image-filter_fi.ts \
+    translations/simple-image-filter_vi.ts \
+    translations/simple-image-filter_tr.ts \
+    translations/simple-image-filter_th.ts \
+    translations/simple-image-filter_hu.ts \
+    translations/simple-image-filter_ro.ts \
+    translations/simple-image-filter_nl.ts \
+    translations/simple-image-filter_et.ts \
+    translations/simple-image-filter_bg.ts \
+    translations/simple-image-filter_cs.ts \
+    translations/simple-image-filter_da.ts \
+    translations/simple-image-filter_el.ts

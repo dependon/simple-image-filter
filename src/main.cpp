@@ -1,105 +1,92 @@
 /*
- * Copyright (C) 2020 ~ 2021 LiuMingHang.
- *
- * Author:     LiuMingHang <liuminghang0821@gmail.com>
- *
- * Maintainer: LiuMingHang <liuminghang0821@gmail.com>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * Copyright (C) 2020 ~ 2022 LiuMingHang.
+ * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#include "mainwidget.h"
 #include "application.h"
+#include "ui/mainwindow.h"
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QLocale>
+#include <QScreen>
+#include <QStringList>
+#include <QTranslator>
 
 #ifdef USE_DTK
 #include <DApplication>
-#include <DMainWindow>
-#include <DTitlebar>
-#include <DWidgetUtil>
-#include <DMenu>
-#include <DDialog>
-#include "help/helpwidget.h"
 DWIDGET_USE_NAMESPACE
-using namespace Dtk::Core;
-using namespace Dtk::Widget;
+#endif
 
-int main(int argc, char *argv[])
+#ifndef APP_VERSION
+#define APP_VERSION "2.0.0"
+#endif
+
+namespace {
+
+// 按优先级查找翻译目录：便携目录（Windows）/ AppImage AppDir / 系统安装路径
+QStringList translationSearchPaths()
 {
-    qRegisterMetaType<isChange>("isChange");
-    Application a(argc, argv);
-    a.loadTranslator();
-    DMainWindow w;
-    MainWidget widget(&w);
-    for (int i = 1; i < argc; ++i) {
-        widget.openImage(argv[i]);
+    const QString appDir = QCoreApplication::applicationDirPath();
+    QStringList paths;
+#ifdef Q_OS_WIN
+    paths << appDir + QStringLiteral("/translations");
+#else
+    paths << appDir + QStringLiteral("/translations")
+          << appDir + QStringLiteral("/../share/simple-image-filter/translations")
+          << QStringLiteral("/usr/share/simple-image-filter/translations");
+#endif
+    return paths;
+}
+
+void installTranslations(QCoreApplication &app)
+{
+    const QString localeName = QLocale::system().name();
+    const QStringList paths = translationSearchPaths();
+    for (const QString &path : paths) {
+        QDir dir(path);
+        if (!dir.exists())
+            continue;
+        QDirIterator it(path,
+                        QStringList() << QStringLiteral("*%1.qm").arg(localeName),
+                        QDir::Files);
+        while (it.hasNext()) {
+            it.next();
+            auto *tr = new QTranslator(&app);
+            if (tr->load(it.fileInfo().baseName(), it.fileInfo().absolutePath()))
+                app.installTranslator(tr);
+            else
+                delete tr;
+        }
         break;
     }
-    a.setApplicationDescription(
-            "<a href='https://github.com/dependon/simple-image-filter/'>github/simple-image-filter</a><br/>"
-            "<span style='font-size:12pt;'>mail: liuminghang0821@gmail.com</span><br/><br/>"
-            "Published under GPL V3"
-    );
-    a.setApplicationVersion(DApplication::buildVersion("1.0.0"));
-    w.setWindowIcon(QIcon(":/icon/simple-image-filter.png"));
-    w.titlebar()->setIcon(QIcon(":/icon/simple-image-filter.png"));
-    w.setCentralWidget(&widget);
-    w.resize(800, 600);
-    w.show();
-    DMenu *menu = new DMenu(&w);
-    QAction *action = new QAction(menu);
-    action->setText(QObject::tr("Help"));
-    QObject::connect(action, &QAction::triggered, [ = ] {
-        helpWidget *widget = new helpWidget();
-        widget->show();
-        DDialog ss;
-        ss.setIcon(QIcon(":/icon/simple-image-filter.png"));
-        ss.setFixedSize(430, 520);
-        widget->setParent(&ss);
-        ss.exec();
-    });
-    menu->addAction(action);
-    w.titlebar()->setMenu(menu);
-//看图居中打开
-    Dtk::Widget::moveToCenter(&w);
-    return a.exec();
 }
-#else
-#include <QDir>
-#include <QDirIterator>
-#include <QTranslator>
-#define TRANSALTIONPATH "/usr/share/simple-image-filter/translations"
+
+} // namespace
+
 int main(int argc, char *argv[])
 {
-    Application a(argc, argv);
-#ifdef Q_OS_LINUX
-    QDir dir(TRANSALTIONPATH);
-    if (dir.exists()) {
-        QDirIterator qmIt(TRANSALTIONPATH, QStringList() << QString("*%1.qm").arg(QLocale::system().name()), QDir::Files);
-        while (qmIt.hasNext()) {
-            qmIt.next();
-            QFileInfo finfo = qmIt.fileInfo();
-            QTranslator *translator = new QTranslator;
-            if (translator->load(finfo.baseName(), finfo.absolutePath())) {
-                qApp->installTranslator(translator);
-            }
-        }
-    }
+#ifdef USE_DTK
+    DApplication::loadDXcbPlugin();
 #endif
-    qRegisterMetaType<isChange>("isChange");
-    MainWidget w;
-    w.resize(800, 600);
-    w.show();
+    Application a(argc, argv);
+    a.setApplicationName(QStringLiteral("simple-image-filter"));
+    a.setApplicationDisplayName(QStringLiteral("简单图像处理"));
+    a.setApplicationVersion(QStringLiteral(APP_VERSION));
 
+    installTranslations(a);
+
+    qRegisterMetaType<isChange>("isChange");
+
+    MainWindow w;
+    if (argc > 1)
+        w.openImage(QString::fromLocal8Bit(argv[1]));
+    w.show();
+    if (QScreen *screen = QGuiApplication::primaryScreen()) {
+        const QRect avail = screen->availableGeometry();
+        w.move(avail.center() - w.rect().center());
+    }
     return a.exec();
 }
-#endif

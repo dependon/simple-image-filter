@@ -49,3 +49,11 @@ debian/*
 /debug/moc_imagethread.cpp
 /debug/moc_application.cpp
 /ui_mainwidget.h
+
+# build / packaging artifacts
+dist/
+build-app/
+build-tests/
+*.miora
+.workbuddy/
+/design/
