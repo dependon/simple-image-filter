@@ -10,14 +10,14 @@ on:
     branches: [ master, main ]
   workflow_dispatch:
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   linux-qt5:
     name: Linux (Qt 5.15, no DTK)
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -47,7 +47,8 @@ jobs:
 
   windows-qt6:
     name: Windows (Qt 6.8, MinGW)
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
