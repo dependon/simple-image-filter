@@ -154,6 +154,8 @@ public:
     QSize outputSize() const;
     void resetQuad();
     void setCorner(int index, const QPointF &normalized);
+    // 预填四角（归一化坐标，顺序：左上、右上、右下、左下）；非法四边形直接忽略
+    void setQuad(const QPolygonF &normalizedQuad);
     QRectF imageRect() const;
 
 signals:

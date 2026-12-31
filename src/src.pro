@@ -63,6 +63,8 @@ SOURCES += \
     core/filterlibrary.cpp \
     core/localedit.cpp \
     core/annotation.cpp \
+    core/aimodels.cpp \
+    core/docaligner.cpp \
     core/cropgeometry.cpp \
     core/imageio.cpp \
     ui/theme.cpp \
@@ -86,6 +88,8 @@ HEADERS += \
     core/filterlibrary.h \
     core/localedit.h \
     core/annotation.h \
+    core/aimodels.h \
+    core/docaligner.h \
     core/cropgeometry.h \
     core/imageio.h \
     ui/theme.h \
@@ -132,6 +136,9 @@ icon.files = $$PWD/icon/256x256/simple-image-filter.png
 !isEmpty(target.path): INSTALLS += target translations icon desktop
 
 RESOURCES += qrc.qrc
+
+# 轻量推理运行时 ncnn（静态库，预先由 scripts/build-ncnn.sh 构建到 build-ncnn/）
+include(../third_party/ncnn.pri)
 
 TRANSLATIONS += \
     translations/simple-image-filter_en.ts \

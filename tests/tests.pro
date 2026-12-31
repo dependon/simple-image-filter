@@ -11,6 +11,9 @@ DEFINES += QT_DEPRECATED_WARNINGS
 QMAKE_CXXFLAGS += -fopenmp
 LIBS += -fopenmp
 
+include(../third_party/ncnn.pri)
+RESOURCES += ../src/qrc.qrc
+
 INCLUDEPATH += \
     ../src \
     ../src/api \
@@ -25,6 +28,8 @@ SOURCES += \
     ../src/core/filterlibrary.cpp \
     ../src/core/localedit.cpp \
     ../src/core/annotation.cpp \
+    ../src/core/aimodels.cpp \
+    ../src/core/docaligner.cpp \
     ../src/core/cropgeometry.cpp \
     ../src/core/imageio.cpp \
     ../src/ui/theme.cpp \
@@ -45,6 +50,7 @@ SOURCES += \
     test_localdialogs.cpp \
     test_annotation.cpp \
     test_annotationui.cpp \
+    test_docaligner.cpp \
     test_shortcuts.cpp \
     test_cropgeometry.cpp \
     test_imageio.cpp \
@@ -60,6 +66,8 @@ HEADERS += \
     ../src/core/filterlibrary.h \
     ../src/core/localedit.h \
     ../src/core/annotation.h \
+    ../src/core/aimodels.h \
+    ../src/core/docaligner.h \
     ../src/core/cropgeometry.h \
     ../src/core/imageio.h \
     ../src/ui/theme.h \

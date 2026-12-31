@@ -746,6 +746,24 @@ void PerspectiveView::setCorner(int index, const QPointF &normalized)
     update();
 }
 
+void PerspectiveView::setQuad(const QPolygonF &normalizedQuad)
+{
+    if (normalizedQuad.size() != 4)
+        return;
+    for (int i = 0; i < 4; ++i) {
+        const QPointF p = normalizedQuad.at(i);
+        if (!std::isfinite(p.x()) || !std::isfinite(p.y()))
+            return;
+    }
+    for (int i = 0; i < 4; ++i) {
+        const QPointF p = normalizedQuad.at(i);
+        m_quad[i] = QPointF(std::clamp(p.x(), 0.0, 1.0), std::clamp(p.y(), 0.0, 1.0));
+    }
+    m_activeCorner = -1;
+    emit quadChanged();
+    update();
+}
+
 QPolygonF PerspectiveView::quad() const
 {
     QPolygonF poly;

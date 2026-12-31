@@ -1,0 +1,323 @@
+7767517
+321 349
+Input            img                      0 1 img
+MemoryData       __ws_w0_0                0 1 __ws_w0_0 0=1 1=1 2=1
+MemoryData       __ws_w0_1                0 1 __ws_w0_1 0=1 1=1 2=1
+MemoryData       __ws_w10_0               0 1 __ws_w10_0 0=1 1=1 2=1
+MemoryData       __ws_w10_1               0 1 __ws_w10_1 0=1 1=1 2=1
+MemoryData       __ws_w11_0               0 1 __ws_w11_0 0=1 1=1 2=1
+MemoryData       __ws_w11_1               0 1 __ws_w11_1 0=1 1=1 2=1
+MemoryData       __ws_w12_0               0 1 __ws_w12_0 0=1 1=1 2=1
+MemoryData       __ws_w12_1               0 1 __ws_w12_1 0=1 1=1 2=1
+MemoryData       __ws_w12_2               0 1 __ws_w12_2 0=1 1=1 2=1
+MemoryData       __ws_w13_0               0 1 __ws_w13_0 0=1 1=1 2=1
+MemoryData       __ws_w13_1               0 1 __ws_w13_1 0=1 1=1 2=1
+MemoryData       __ws_w13_2               0 1 __ws_w13_2 0=1 1=1 2=1
+MemoryData       __ws_w14_0               0 1 __ws_w14_0 0=1 1=1 2=1
+MemoryData       __ws_w14_1               0 1 __ws_w14_1 0=1 1=1 2=1
+MemoryData       __ws_w14_2               0 1 __ws_w14_2 0=1 1=1 2=1
+MemoryData       __ws_w15_0               0 1 __ws_w15_0 0=1 1=1 2=1
+MemoryData       __ws_w15_1               0 1 __ws_w15_1 0=1 1=1 2=1
+MemoryData       __ws_w16_0               0 1 __ws_w16_0 0=1 1=1 2=1
+MemoryData       __ws_w16_1               0 1 __ws_w16_1 0=1 1=1 2=1
+MemoryData       __ws_w17_0               0 1 __ws_w17_0 0=1 1=1 2=1
+MemoryData       __ws_w17_1               0 1 __ws_w17_1 0=1 1=1 2=1
+MemoryData       __ws_w18_0               0 1 __ws_w18_0 0=1 1=1 2=1
+MemoryData       __ws_w18_1               0 1 __ws_w18_1 0=1 1=1 2=1
+MemoryData       __ws_w19_0               0 1 __ws_w19_0 0=1 1=1 2=1
+MemoryData       __ws_w19_1               0 1 __ws_w19_1 0=1 1=1 2=1
+MemoryData       __ws_w1_0                0 1 __ws_w1_0 0=1 1=1 2=1
+MemoryData       __ws_w1_1                0 1 __ws_w1_1 0=1 1=1 2=1
+MemoryData       __ws_w2_0                0 1 __ws_w2_0 0=1 1=1 2=1
+MemoryData       __ws_w2_1                0 1 __ws_w2_1 0=1 1=1 2=1
+MemoryData       __ws_w3_0                0 1 __ws_w3_0 0=1 1=1 2=1
+MemoryData       __ws_w3_1                0 1 __ws_w3_1 0=1 1=1 2=1
+MemoryData       __ws_w4_0                0 1 __ws_w4_0 0=1 1=1 2=1
+MemoryData       __ws_w4_1                0 1 __ws_w4_1 0=1 1=1 2=1
+MemoryData       __ws_w4_2                0 1 __ws_w4_2 0=1 1=1 2=1
+MemoryData       __ws_w5_0                0 1 __ws_w5_0 0=1 1=1 2=1
+MemoryData       __ws_w5_1                0 1 __ws_w5_1 0=1 1=1 2=1
+MemoryData       __ws_w5_2                0 1 __ws_w5_2 0=1 1=1 2=1
+MemoryData       __ws_w6_0                0 1 __ws_w6_0 0=1 1=1 2=1
+MemoryData       __ws_w6_1                0 1 __ws_w6_1 0=1 1=1 2=1
+MemoryData       __ws_w6_2                0 1 __ws_w6_2 0=1 1=1 2=1
+MemoryData       __ws_w7_0                0 1 __ws_w7_0 0=1 1=1 2=1
+MemoryData       __ws_w7_1                0 1 __ws_w7_1 0=1 1=1 2=1
+MemoryData       __ws_w8_0                0 1 __ws_w8_0 0=1 1=1 2=1
+MemoryData       __ws_w8_1                0 1 __ws_w8_1 0=1 1=1 2=1
+MemoryData       __ws_w9_0                0 1 __ws_w9_0 0=1 1=1 2=1
+MemoryData       __ws_w9_1                0 1 __ws_w9_1 0=1 1=1 2=1
+Convolution      /backbone/backbone/conv_stem/Conv 1 1 img /backbone/backbone/conv_stem/Conv_output_0 0=16 1=3 11=3 2=1 12=1 3=2 13=2 4=1 14=1 15=1 16=1 5=1 6=432
+ReLU             /backbone/backbone/act1/Relu 1 1 /backbone/backbone/conv_stem/Conv_output_0 /backbone/backbone/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.0/blocks.0.0/conv_dw/Conv 1 1 /backbone/backbone/act1/Relu_output_0 /backbone/backbone/blocks.0/blocks.0.0/conv_dw/Conv_output_0 0=16 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=144 7=16
+ReLU             /backbone/backbone/blocks.0/blocks.0.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.0/blocks.0.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.0/blocks.0.0/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.0/blocks.0.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.0/blocks.0.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.0/blocks.0.0/conv_pw/Conv_output_0 0=32 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=512
+ReLU             /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.0/blocks.0.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0
+Split            splitncnn_0              1 2 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0_splitncnn_1
+ConvolutionDepthWise /backbone/backbone/blocks.1/blocks.1.0/conv_dw/Conv 1 1 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.1/blocks.1.0/conv_dw/Conv_output_0 0=32 1=3 11=3 2=1 12=1 3=2 13=2 4=1 14=1 15=1 16=1 5=1 6=288 7=32
+ReLU             /backbone/backbone/blocks.1/blocks.1.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.1/blocks.1.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.1/blocks.1.0/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.1/blocks.1.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.1/blocks.1.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.1/blocks.1.0/conv_pw/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=2048
+ReLU             /backbone/backbone/blocks.1/blocks.1.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.1/blocks.1.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.1/blocks.1.0/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.1/blocks.1.1/conv_dw/Conv 1 1 /backbone/backbone/blocks.1/blocks.1.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.1/blocks.1.1/conv_dw/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=576 7=64
+ReLU             /backbone/backbone/blocks.1/blocks.1.1/bn1/act1/Relu 1 1 /backbone/backbone/blocks.1/blocks.1.1/conv_dw/Conv_output_0 /backbone/backbone/blocks.1/blocks.1.1/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.1/blocks.1.1/conv_pw/Conv 1 1 /backbone/backbone/blocks.1/blocks.1.1/bn1/act1/Relu_output_0 /backbone/backbone/blocks.1/blocks.1.1/conv_pw/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu 1 1 /backbone/backbone/blocks.1/blocks.1.1/conv_pw/Conv_output_0 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0
+Split            splitncnn_1              1 3 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_2
+ConvolutionDepthWise /backbone/backbone/blocks.2/blocks.2.0/conv_dw/Conv 1 1 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_2 /backbone/backbone/blocks.2/blocks.2.0/conv_dw/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=2 13=2 4=1 14=1 15=1 16=1 5=1 6=576 7=64
+ReLU             /backbone/backbone/blocks.2/blocks.2.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.2/blocks.2.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.2/blocks.2.0/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.2/blocks.2.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.2/blocks.2.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.2/blocks.2.0/conv_pw/Conv_output_0 0=128 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=8192
+ReLU             /backbone/backbone/blocks.2/blocks.2.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.2/blocks.2.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.2/blocks.2.0/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.2/blocks.2.1/conv_dw/Conv 1 1 /backbone/backbone/blocks.2/blocks.2.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.2/blocks.2.1/conv_dw/Conv_output_0 0=128 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=1152 7=128
+ReLU             /backbone/backbone/blocks.2/blocks.2.1/bn1/act1/Relu 1 1 /backbone/backbone/blocks.2/blocks.2.1/conv_dw/Conv_output_0 /backbone/backbone/blocks.2/blocks.2.1/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.2/blocks.2.1/conv_pw/Conv 1 1 /backbone/backbone/blocks.2/blocks.2.1/bn1/act1/Relu_output_0 /backbone/backbone/blocks.2/blocks.2.1/conv_pw/Conv_output_0 0=128 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=16384
+ReLU             /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu 1 1 /backbone/backbone/blocks.2/blocks.2.1/conv_pw/Conv_output_0 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0
+Split            splitncnn_2              1 2 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0_splitncnn_1
+ConvolutionDepthWise /backbone/backbone/blocks.3/blocks.3.0/conv_dw/Conv 1 1 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.3/blocks.3.0/conv_dw/Conv_output_0 0=128 1=3 11=3 2=1 12=1 3=2 13=2 4=1 14=1 15=1 16=1 5=1 6=1152 7=128
+ReLU             /backbone/backbone/blocks.3/blocks.3.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.3/blocks.3.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.3/blocks.3.0/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.3/blocks.3.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.3/blocks.3.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.3/blocks.3.0/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=32768
+ReLU             /backbone/backbone/blocks.3/blocks.3.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.3/blocks.3.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.3/blocks.3.0/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.3/blocks.3.1/conv_dw/Conv 1 1 /backbone/backbone/blocks.3/blocks.3.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.3/blocks.3.1/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.3/blocks.3.1/bn1/act1/Relu 1 1 /backbone/backbone/blocks.3/blocks.3.1/conv_dw/Conv_output_0 /backbone/backbone/blocks.3/blocks.3.1/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.3/blocks.3.1/conv_pw/Conv 1 1 /backbone/backbone/blocks.3/blocks.3.1/bn1/act1/Relu_output_0 /backbone/backbone/blocks.3/blocks.3.1/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.3/blocks.3.1/bn2/act1/Relu 1 1 /backbone/backbone/blocks.3/blocks.3.1/conv_pw/Conv_output_0 /backbone/backbone/blocks.3/blocks.3.1/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.4/blocks.4.0/conv_dw/Conv 1 1 /backbone/backbone/blocks.3/blocks.3.1/bn2/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.0/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.4/blocks.4.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.0/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.4/blocks.4.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.0/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.4/blocks.4.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.0/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.4/blocks.4.1/conv_dw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.1/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.4/blocks.4.1/bn1/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.1/conv_dw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.1/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.4/blocks.4.1/conv_pw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.1/bn1/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.1/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.4/blocks.4.1/bn2/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.1/conv_pw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.1/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.4/blocks.4.2/conv_dw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.1/bn2/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.2/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.4/blocks.4.2/bn1/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.2/conv_dw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.2/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.4/blocks.4.2/conv_pw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.2/bn1/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.2/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.4/blocks.4.2/bn2/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.2/conv_pw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.2/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.4/blocks.4.3/conv_dw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.2/bn2/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.3/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.4/blocks.4.3/bn1/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.3/conv_dw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.3/bn1/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.4/blocks.4.3/conv_pw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.3/bn1/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.3/conv_pw/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu 1 1 /backbone/backbone/blocks.4/blocks.4.3/conv_pw/Conv_output_0 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0
+Split            splitncnn_3              1 2 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0_splitncnn_1
+ConvolutionDepthWise /backbone/backbone/blocks.5/blocks.5.0/conv_dw/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.5/blocks.5.0/conv_dw/Conv_output_0 0=256 1=5 11=5 2=1 12=1 3=2 13=2 4=2 14=2 15=2 16=2 5=1 6=6400 7=256
+ReLU             /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.0/conv_dw/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0
+Split            splitncnn_4              1 2 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0_splitncnn_1
+Reduction        /backbone/backbone/blocks.5/blocks.5.0/se/ReduceMean 1 1 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.5/blocks.5.0/se/ReduceMean_output_0 0=3 1=0 -23303=2,1,2 4=1 5=1
+Convolution      /backbone/backbone/blocks.5/blocks.5.0/se/conv_reduce/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/ReduceMean_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/conv_reduce/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=16384
+ReLU             /backbone/backbone/blocks.5/blocks.5.0/se/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/conv_reduce/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.5/blocks.5.0/se/conv_expand/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/act1/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/conv_expand/Conv_output_0 0=256 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=16384
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.0/se/gate/Add 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/conv_expand/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Add_output_0 0=0 1=1 2=3.000000e+00
+ReLU             /backbone/backbone/blocks.5/blocks.5.0/se/gate/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Add_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Relu_output_0
+Clip             /backbone/backbone/blocks.5/blocks.5.0/se/gate/Clip 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Clip_output_0 0=0.000000e+00 1=6.000000e+00
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.0/se/gate/Mul 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Clip_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Mul_output_0 0=2 1=1 2=1.666667e-01
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.0/se/Mul 2 1 /backbone/backbone/blocks.5/blocks.5.0/bn1/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.5/blocks.5.0/se/gate/Mul_output_0 /backbone/backbone/blocks.5/blocks.5.0/se/Mul_output_0 0=2
+Convolution      /backbone/backbone/blocks.5/blocks.5.0/conv_pw/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.0/se/Mul_output_0 /backbone/backbone/blocks.5/blocks.5.0/conv_pw/Conv_output_0 0=512 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=131072
+ReLU             /backbone/backbone/blocks.5/blocks.5.0/bn2/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.0/conv_pw/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.0/bn2/act1/Relu_output_0
+ConvolutionDepthWise /backbone/backbone/blocks.5/blocks.5.1/conv_dw/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.0/bn2/act1/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.1/conv_dw/Conv_output_0 0=512 1=5 11=5 2=1 12=1 3=1 13=1 4=2 14=2 15=2 16=2 5=1 6=12800 7=512
+ReLU             /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.1/conv_dw/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0
+Split            splitncnn_5              1 2 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0_splitncnn_1
+Reduction        /backbone/backbone/blocks.5/blocks.5.1/se/ReduceMean 1 1 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0_splitncnn_1 /backbone/backbone/blocks.5/blocks.5.1/se/ReduceMean_output_0 0=3 1=0 -23303=2,1,2 4=1 5=1
+Convolution      /backbone/backbone/blocks.5/blocks.5.1/se/conv_reduce/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/ReduceMean_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/conv_reduce/Conv_output_0 0=128 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+ReLU             /backbone/backbone/blocks.5/blocks.5.1/se/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/conv_reduce/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/act1/Relu_output_0
+Convolution      /backbone/backbone/blocks.5/blocks.5.1/se/conv_expand/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/act1/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/conv_expand/Conv_output_0 0=512 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=65536
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.1/se/gate/Add 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/conv_expand/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Add_output_0 0=0 1=1 2=3.000000e+00
+ReLU             /backbone/backbone/blocks.5/blocks.5.1/se/gate/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Add_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Relu_output_0
+Clip             /backbone/backbone/blocks.5/blocks.5.1/se/gate/Clip 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Relu_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Clip_output_0 0=0.000000e+00 1=6.000000e+00
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.1/se/gate/Mul 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Clip_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Mul_output_0 0=2 1=1 2=1.666667e-01
+BinaryOp         /backbone/backbone/blocks.5/blocks.5.1/se/Mul 2 1 /backbone/backbone/blocks.5/blocks.5.1/bn1/act1/Relu_output_0_splitncnn_0 /backbone/backbone/blocks.5/blocks.5.1/se/gate/Mul_output_0 /backbone/backbone/blocks.5/blocks.5.1/se/Mul_output_0 0=2
+Convolution      /backbone/backbone/blocks.5/blocks.5.1/conv_pw/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.1/se/Mul_output_0 /backbone/backbone/blocks.5/blocks.5.1/conv_pw/Conv_output_0 0=512 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=262144
+ReLU             /backbone/backbone/blocks.5/blocks.5.1/bn2/act1/Relu 1 1 /backbone/backbone/blocks.5/blocks.5.1/conv_pw/Conv_output_0 /backbone/backbone/blocks.5/blocks.5.1/bn2/act1/Relu_output_0
+Convolution      /neck/block.0/conv1x1s.0/cnn/Conv 1 1 /backbone/backbone/blocks.0/blocks.0.0/bn2/act1/Relu_output_0_splitncnn_0 /neck/block.0/conv1x1s.0/cnn/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=2048
+Convolution      /neck/block.0/conv1x1s.2/cnn/Conv 1 1 /backbone/backbone/blocks.2/blocks.2.1/bn2/act1/Relu_output_0_splitncnn_0 /neck/block.0/conv1x1s.2/cnn/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=8192
+Split            splitncnn_6              1 2 /neck/block.0/conv1x1s.2/cnn/Conv_output_0 /neck/block.0/conv1x1s.2/cnn/Conv_output_0_splitncnn_0 /neck/block.0/conv1x1s.2/cnn/Conv_output_0_splitncnn_1
+Convolution      /neck/block.0/conv1x1s.3/cnn/Conv 1 1 /backbone/backbone/blocks.4/blocks.4.3/bn2/act1/Relu_output_0_splitncnn_0 /neck/block.0/conv1x1s.3/cnn/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=16384
+Split            splitncnn_7              1 2 /neck/block.0/conv1x1s.3/cnn/Conv_output_0 /neck/block.0/conv1x1s.3/cnn/Conv_output_0_splitncnn_0 /neck/block.0/conv1x1s.3/cnn/Conv_output_0_splitncnn_1
+Convolution      /neck/block.0/conv1x1s.4/cnn/Conv 1 1 /backbone/backbone/blocks.5/blocks.5.1/bn2/act1/Relu_output_0 /neck/block.0/conv1x1s.4/cnn/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=32768
+Split            splitncnn_8              1 2 /neck/block.0/conv1x1s.4/cnn/Conv_output_0 /neck/block.0/conv1x1s.4/cnn/Conv_output_0_splitncnn_0 /neck/block.0/conv1x1s.4/cnn/Conv_output_0_splitncnn_1
+Interp           /neck/block.0/upsamples.3/Resize 1 1 /neck/block.0/conv1x1s.4/cnn/Conv_output_0_splitncnn_1 /neck/block.0/upsamples.3/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul0_0              2 1 /neck/block.0/conv1x1s.3/cnn/Conv_output_0_splitncnn_1 __ws_w0_0 __ws_mul0_0 0=2
+BinaryOp         __ws_mul0_1              2 1 /neck/block.0/upsamples.3/Resize_output_0 __ws_w0_1 __ws_mul0_1 0=2
+BinaryOp         /neck/block.0/weighted_sum_2_input.3/Einsum_output_0 2 1 __ws_mul0_0 __ws_mul0_1 /neck/block.0/weighted_sum_2_input.3/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_2_input.3/relu/Relu 1 1 /neck/block.0/weighted_sum_2_input.3/Einsum_output_0 /neck/block.0/weighted_sum_2_input.3/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_up_3x3s.3/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_2_input.3/relu/Relu_output_0 /neck/block.0/conv_up_3x3s.3/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_up_3x3s.3/pointwise_conv/Conv 1 1 /neck/block.0/conv_up_3x3s.3/depthwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.3/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_up_3x3s.3/act/Relu 1 1 /neck/block.0/conv_up_3x3s.3/pointwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0
+Split            splitncnn_9              1 2 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.0/upsamples.2/Resize 1 1 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0_splitncnn_1 /neck/block.0/upsamples.2/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul1_0              2 1 /neck/block.0/conv1x1s.2/cnn/Conv_output_0_splitncnn_1 __ws_w1_0 __ws_mul1_0 0=2
+BinaryOp         __ws_mul1_1              2 1 /neck/block.0/upsamples.2/Resize_output_0 __ws_w1_1 __ws_mul1_1 0=2
+BinaryOp         /neck/block.0/weighted_sum_2_input.2/Einsum_output_0 2 1 __ws_mul1_0 __ws_mul1_1 /neck/block.0/weighted_sum_2_input.2/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_2_input.2/relu/Relu 1 1 /neck/block.0/weighted_sum_2_input.2/Einsum_output_0 /neck/block.0/weighted_sum_2_input.2/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_up_3x3s.2/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_2_input.2/relu/Relu_output_0 /neck/block.0/conv_up_3x3s.2/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_up_3x3s.2/pointwise_conv/Conv 1 1 /neck/block.0/conv_up_3x3s.2/depthwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.2/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_up_3x3s.2/act/Relu 1 1 /neck/block.0/conv_up_3x3s.2/pointwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0
+Split            splitncnn_10             1 2 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.0/upsamples.1/Resize 1 1 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0_splitncnn_1 /neck/block.0/upsamples.1/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul2_0              2 1 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_1 __ws_w2_0 __ws_mul2_0 0=2
+BinaryOp         __ws_mul2_1              2 1 /neck/block.0/upsamples.1/Resize_output_0 __ws_w2_1 __ws_mul2_1 0=2
+BinaryOp         /neck/block.0/weighted_sum_2_input.1/Einsum_output_0 2 1 __ws_mul2_0 __ws_mul2_1 /neck/block.0/weighted_sum_2_input.1/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_2_input.1/relu/Relu 1 1 /neck/block.0/weighted_sum_2_input.1/Einsum_output_0 /neck/block.0/weighted_sum_2_input.1/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_up_3x3s.1/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_2_input.1/relu/Relu_output_0 /neck/block.0/conv_up_3x3s.1/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_up_3x3s.1/pointwise_conv/Conv 1 1 /neck/block.0/conv_up_3x3s.1/depthwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.1/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_up_3x3s.1/act/Relu 1 1 /neck/block.0/conv_up_3x3s.1/pointwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0
+Split            splitncnn_11             1 2 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.0/upsamples.0/Resize 1 1 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0_splitncnn_1 /neck/block.0/upsamples.0/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul3_0              2 1 /neck/block.0/conv1x1s.0/cnn/Conv_output_0 __ws_w3_0 __ws_mul3_0 0=2
+BinaryOp         __ws_mul3_1              2 1 /neck/block.0/upsamples.0/Resize_output_0 __ws_w3_1 __ws_mul3_1 0=2
+BinaryOp         /neck/block.0/weighted_sum_2_input.0/Einsum_output_0 2 1 __ws_mul3_0 __ws_mul3_1 /neck/block.0/weighted_sum_2_input.0/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_2_input.0/relu/Relu 1 1 /neck/block.0/weighted_sum_2_input.0/Einsum_output_0 /neck/block.0/weighted_sum_2_input.0/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_up_3x3s.0/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_2_input.0/relu/Relu_output_0 /neck/block.0/conv_up_3x3s.0/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_up_3x3s.0/pointwise_conv/Conv 1 1 /neck/block.0/conv_up_3x3s.0/depthwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.0/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_up_3x3s.0/act/Relu 1 1 /neck/block.0/conv_up_3x3s.0/pointwise_conv/Conv_output_0 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0
+Split            splitncnn_12             1 2 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0_splitncnn_1
+Pooling          /neck/block.0/downsamples.0/MaxPool 1 1 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0_splitncnn_1 /neck/block.0/downsamples.0/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul4_0              2 1 /neck/block.0/conv_up_3x3s.1/act/Relu_output_0_splitncnn_0 __ws_w4_0 __ws_mul4_0 0=2
+BinaryOp         __ws_mul4_1              2 1 /neck/block.0/downsamples.0/MaxPool_output_0 __ws_w4_1 __ws_mul4_1 0=2
+BinaryOp         __ws_mul4_2              2 1 /backbone/backbone/blocks.1/blocks.1.1/bn2/act1/Relu_output_0_splitncnn_0 __ws_w4_2 __ws_mul4_2 0=2
+BinaryOp         __ws_add4_3              2 1 __ws_mul4_0 __ws_mul4_1 __ws_add4_3 0=0
+BinaryOp         /neck/block.0/weighted_sum_3_input.0/Einsum_output_0 2 1 __ws_add4_3 __ws_mul4_2 /neck/block.0/weighted_sum_3_input.0/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_3_input.0/relu/Relu 1 1 /neck/block.0/weighted_sum_3_input.0/Einsum_output_0 /neck/block.0/weighted_sum_3_input.0/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_down_3x3s.0/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_3_input.0/relu/Relu_output_0 /neck/block.0/conv_down_3x3s.0/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_down_3x3s.0/pointwise_conv/Conv 1 1 /neck/block.0/conv_down_3x3s.0/depthwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.0/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_down_3x3s.0/act/Relu 1 1 /neck/block.0/conv_down_3x3s.0/pointwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0
+Split            splitncnn_13             1 3 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_1 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_2
+Pooling          /neck/block.0/downsamples.1/MaxPool 1 1 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_2 /neck/block.0/downsamples.1/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul5_0              2 1 /neck/block.0/conv_up_3x3s.2/act/Relu_output_0_splitncnn_0 __ws_w5_0 __ws_mul5_0 0=2
+BinaryOp         __ws_mul5_1              2 1 /neck/block.0/downsamples.1/MaxPool_output_0 __ws_w5_1 __ws_mul5_1 0=2
+BinaryOp         __ws_mul5_2              2 1 /neck/block.0/conv1x1s.2/cnn/Conv_output_0_splitncnn_0 __ws_w5_2 __ws_mul5_2 0=2
+BinaryOp         __ws_add5_3              2 1 __ws_mul5_0 __ws_mul5_1 __ws_add5_3 0=0
+BinaryOp         /neck/block.0/weighted_sum_3_input.1/Einsum_output_0 2 1 __ws_add5_3 __ws_mul5_2 /neck/block.0/weighted_sum_3_input.1/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_3_input.1/relu/Relu 1 1 /neck/block.0/weighted_sum_3_input.1/Einsum_output_0 /neck/block.0/weighted_sum_3_input.1/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_down_3x3s.1/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_3_input.1/relu/Relu_output_0 /neck/block.0/conv_down_3x3s.1/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_down_3x3s.1/pointwise_conv/Conv 1 1 /neck/block.0/conv_down_3x3s.1/depthwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.1/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_down_3x3s.1/act/Relu 1 1 /neck/block.0/conv_down_3x3s.1/pointwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0
+Split            splitncnn_14             1 3 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_1 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_2
+Pooling          /neck/block.0/downsamples.2/MaxPool 1 1 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_2 /neck/block.0/downsamples.2/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul6_0              2 1 /neck/block.0/conv_up_3x3s.3/act/Relu_output_0_splitncnn_0 __ws_w6_0 __ws_mul6_0 0=2
+BinaryOp         __ws_mul6_1              2 1 /neck/block.0/downsamples.2/MaxPool_output_0 __ws_w6_1 __ws_mul6_1 0=2
+BinaryOp         __ws_mul6_2              2 1 /neck/block.0/conv1x1s.3/cnn/Conv_output_0_splitncnn_0 __ws_w6_2 __ws_mul6_2 0=2
+BinaryOp         __ws_add6_3              2 1 __ws_mul6_0 __ws_mul6_1 __ws_add6_3 0=0
+BinaryOp         /neck/block.0/weighted_sum_3_input.2/Einsum_output_0 2 1 __ws_add6_3 __ws_mul6_2 /neck/block.0/weighted_sum_3_input.2/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_3_input.2/relu/Relu 1 1 /neck/block.0/weighted_sum_3_input.2/Einsum_output_0 /neck/block.0/weighted_sum_3_input.2/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_down_3x3s.2/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_3_input.2/relu/Relu_output_0 /neck/block.0/conv_down_3x3s.2/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_down_3x3s.2/pointwise_conv/Conv 1 1 /neck/block.0/conv_down_3x3s.2/depthwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.2/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_down_3x3s.2/act/Relu 1 1 /neck/block.0/conv_down_3x3s.2/pointwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0
+Split            splitncnn_15             1 3 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_1 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_2
+Pooling          /neck/block.0/downsamples.3/MaxPool 1 1 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_2 /neck/block.0/downsamples.3/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul7_0              2 1 /neck/block.0/downsamples.3/MaxPool_output_0 __ws_w7_0 __ws_mul7_0 0=2
+BinaryOp         __ws_mul7_1              2 1 /neck/block.0/conv1x1s.4/cnn/Conv_output_0_splitncnn_0 __ws_w7_1 __ws_mul7_1 0=2
+BinaryOp         /neck/block.0/weighted_sum_2_input.0_1/Einsum_output_0 2 1 __ws_mul7_0 __ws_mul7_1 /neck/block.0/weighted_sum_2_input.0_1/Einsum_output_0 0=0
+ReLU             /neck/block.0/weighted_sum_2_input.0/relu_1/Relu 1 1 /neck/block.0/weighted_sum_2_input.0_1/Einsum_output_0 /neck/block.0/weighted_sum_2_input.0/relu_1/Relu_output_0
+ConvolutionDepthWise /neck/block.0/conv_down_3x3s.3/depthwise_conv/Conv 1 1 /neck/block.0/weighted_sum_2_input.0/relu_1/Relu_output_0 /neck/block.0/conv_down_3x3s.3/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.0/conv_down_3x3s.3/pointwise_conv/Conv 1 1 /neck/block.0/conv_down_3x3s.3/depthwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.3/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.0/conv_down_3x3s.3/act/Relu 1 1 /neck/block.0/conv_down_3x3s.3/pointwise_conv/Conv_output_0 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0
+Split            splitncnn_16             1 2 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0_splitncnn_0 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.1/upsamples.3/Resize 1 1 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0_splitncnn_1 /neck/block.1/upsamples.3/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul8_0              2 1 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_1 __ws_w8_0 __ws_mul8_0 0=2
+BinaryOp         __ws_mul8_1              2 1 /neck/block.1/upsamples.3/Resize_output_0 __ws_w8_1 __ws_mul8_1 0=2
+BinaryOp         /neck/block.1/weighted_sum_2_input.3/Einsum_output_0 2 1 __ws_mul8_0 __ws_mul8_1 /neck/block.1/weighted_sum_2_input.3/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_2_input.3/relu/Relu 1 1 /neck/block.1/weighted_sum_2_input.3/Einsum_output_0 /neck/block.1/weighted_sum_2_input.3/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_up_3x3s.3/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_2_input.3/relu/Relu_output_0 /neck/block.1/conv_up_3x3s.3/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_up_3x3s.3/pointwise_conv/Conv 1 1 /neck/block.1/conv_up_3x3s.3/depthwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.3/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_up_3x3s.3/act/Relu 1 1 /neck/block.1/conv_up_3x3s.3/pointwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0
+Split            splitncnn_17             1 2 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.1/upsamples.2/Resize 1 1 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0_splitncnn_1 /neck/block.1/upsamples.2/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul9_0              2 1 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_1 __ws_w9_0 __ws_mul9_0 0=2
+BinaryOp         __ws_mul9_1              2 1 /neck/block.1/upsamples.2/Resize_output_0 __ws_w9_1 __ws_mul9_1 0=2
+BinaryOp         /neck/block.1/weighted_sum_2_input.2/Einsum_output_0 2 1 __ws_mul9_0 __ws_mul9_1 /neck/block.1/weighted_sum_2_input.2/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_2_input.2/relu/Relu 1 1 /neck/block.1/weighted_sum_2_input.2/Einsum_output_0 /neck/block.1/weighted_sum_2_input.2/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_up_3x3s.2/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_2_input.2/relu/Relu_output_0 /neck/block.1/conv_up_3x3s.2/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_up_3x3s.2/pointwise_conv/Conv 1 1 /neck/block.1/conv_up_3x3s.2/depthwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.2/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_up_3x3s.2/act/Relu 1 1 /neck/block.1/conv_up_3x3s.2/pointwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0
+Split            splitncnn_18             1 2 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.1/upsamples.1/Resize 1 1 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0_splitncnn_1 /neck/block.1/upsamples.1/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul10_0             2 1 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_1 __ws_w10_0 __ws_mul10_0 0=2
+BinaryOp         __ws_mul10_1             2 1 /neck/block.1/upsamples.1/Resize_output_0 __ws_w10_1 __ws_mul10_1 0=2
+BinaryOp         /neck/block.1/weighted_sum_2_input.1/Einsum_output_0 2 1 __ws_mul10_0 __ws_mul10_1 /neck/block.1/weighted_sum_2_input.1/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_2_input.1/relu/Relu 1 1 /neck/block.1/weighted_sum_2_input.1/Einsum_output_0 /neck/block.1/weighted_sum_2_input.1/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_up_3x3s.1/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_2_input.1/relu/Relu_output_0 /neck/block.1/conv_up_3x3s.1/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_up_3x3s.1/pointwise_conv/Conv 1 1 /neck/block.1/conv_up_3x3s.1/depthwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.1/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_up_3x3s.1/act/Relu 1 1 /neck/block.1/conv_up_3x3s.1/pointwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0
+Split            splitncnn_19             1 2 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0_splitncnn_1
+Interp           /neck/block.1/upsamples.0/Resize 1 1 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0_splitncnn_1 /neck/block.1/upsamples.0/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul11_0             2 1 /neck/block.0/conv_up_3x3s.0/act/Relu_output_0_splitncnn_0 __ws_w11_0 __ws_mul11_0 0=2
+BinaryOp         __ws_mul11_1             2 1 /neck/block.1/upsamples.0/Resize_output_0 __ws_w11_1 __ws_mul11_1 0=2
+BinaryOp         /neck/block.1/weighted_sum_2_input.0/Einsum_output_0 2 1 __ws_mul11_0 __ws_mul11_1 /neck/block.1/weighted_sum_2_input.0/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_2_input.0/relu/Relu 1 1 /neck/block.1/weighted_sum_2_input.0/Einsum_output_0 /neck/block.1/weighted_sum_2_input.0/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_up_3x3s.0/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_2_input.0/relu/Relu_output_0 /neck/block.1/conv_up_3x3s.0/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_up_3x3s.0/pointwise_conv/Conv 1 1 /neck/block.1/conv_up_3x3s.0/depthwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.0/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_up_3x3s.0/act/Relu 1 1 /neck/block.1/conv_up_3x3s.0/pointwise_conv/Conv_output_0 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0
+Split            splitncnn_20             1 2 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0_splitncnn_1
+Pooling          /neck/block.1/downsamples.0/MaxPool 1 1 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0_splitncnn_1 /neck/block.1/downsamples.0/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul12_0             2 1 /neck/block.1/conv_up_3x3s.1/act/Relu_output_0_splitncnn_0 __ws_w12_0 __ws_mul12_0 0=2
+BinaryOp         __ws_mul12_1             2 1 /neck/block.1/downsamples.0/MaxPool_output_0 __ws_w12_1 __ws_mul12_1 0=2
+BinaryOp         __ws_mul12_2             2 1 /neck/block.0/conv_down_3x3s.0/act/Relu_output_0_splitncnn_0 __ws_w12_2 __ws_mul12_2 0=2
+BinaryOp         __ws_add12_3             2 1 __ws_mul12_0 __ws_mul12_1 __ws_add12_3 0=0
+BinaryOp         /neck/block.1/weighted_sum_3_input.0/Einsum_output_0 2 1 __ws_add12_3 __ws_mul12_2 /neck/block.1/weighted_sum_3_input.0/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_3_input.0/relu/Relu 1 1 /neck/block.1/weighted_sum_3_input.0/Einsum_output_0 /neck/block.1/weighted_sum_3_input.0/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_down_3x3s.0/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_3_input.0/relu/Relu_output_0 /neck/block.1/conv_down_3x3s.0/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_down_3x3s.0/pointwise_conv/Conv 1 1 /neck/block.1/conv_down_3x3s.0/depthwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.0/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_down_3x3s.0/act/Relu 1 1 /neck/block.1/conv_down_3x3s.0/pointwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0
+Split            splitncnn_21             1 2 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0_splitncnn_1
+Pooling          /neck/block.1/downsamples.1/MaxPool 1 1 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0_splitncnn_1 /neck/block.1/downsamples.1/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul13_0             2 1 /neck/block.1/conv_up_3x3s.2/act/Relu_output_0_splitncnn_0 __ws_w13_0 __ws_mul13_0 0=2
+BinaryOp         __ws_mul13_1             2 1 /neck/block.1/downsamples.1/MaxPool_output_0 __ws_w13_1 __ws_mul13_1 0=2
+BinaryOp         __ws_mul13_2             2 1 /neck/block.0/conv_down_3x3s.1/act/Relu_output_0_splitncnn_0 __ws_w13_2 __ws_mul13_2 0=2
+BinaryOp         __ws_add13_3             2 1 __ws_mul13_0 __ws_mul13_1 __ws_add13_3 0=0
+BinaryOp         /neck/block.1/weighted_sum_3_input.1/Einsum_output_0 2 1 __ws_add13_3 __ws_mul13_2 /neck/block.1/weighted_sum_3_input.1/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_3_input.1/relu/Relu 1 1 /neck/block.1/weighted_sum_3_input.1/Einsum_output_0 /neck/block.1/weighted_sum_3_input.1/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_down_3x3s.1/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_3_input.1/relu/Relu_output_0 /neck/block.1/conv_down_3x3s.1/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_down_3x3s.1/pointwise_conv/Conv 1 1 /neck/block.1/conv_down_3x3s.1/depthwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.1/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_down_3x3s.1/act/Relu 1 1 /neck/block.1/conv_down_3x3s.1/pointwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0
+Split            splitncnn_22             1 2 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0_splitncnn_1
+Pooling          /neck/block.1/downsamples.2/MaxPool 1 1 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0_splitncnn_1 /neck/block.1/downsamples.2/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul14_0             2 1 /neck/block.1/conv_up_3x3s.3/act/Relu_output_0_splitncnn_0 __ws_w14_0 __ws_mul14_0 0=2
+BinaryOp         __ws_mul14_1             2 1 /neck/block.1/downsamples.2/MaxPool_output_0 __ws_w14_1 __ws_mul14_1 0=2
+BinaryOp         __ws_mul14_2             2 1 /neck/block.0/conv_down_3x3s.2/act/Relu_output_0_splitncnn_0 __ws_w14_2 __ws_mul14_2 0=2
+BinaryOp         __ws_add14_3             2 1 __ws_mul14_0 __ws_mul14_1 __ws_add14_3 0=0
+BinaryOp         /neck/block.1/weighted_sum_3_input.2/Einsum_output_0 2 1 __ws_add14_3 __ws_mul14_2 /neck/block.1/weighted_sum_3_input.2/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_3_input.2/relu/Relu 1 1 /neck/block.1/weighted_sum_3_input.2/Einsum_output_0 /neck/block.1/weighted_sum_3_input.2/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_down_3x3s.2/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_3_input.2/relu/Relu_output_0 /neck/block.1/conv_down_3x3s.2/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_down_3x3s.2/pointwise_conv/Conv 1 1 /neck/block.1/conv_down_3x3s.2/depthwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.2/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_down_3x3s.2/act/Relu 1 1 /neck/block.1/conv_down_3x3s.2/pointwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0
+Split            splitncnn_23             1 2 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0_splitncnn_0 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0_splitncnn_1
+Pooling          /neck/block.1/downsamples.3/MaxPool 1 1 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0_splitncnn_1 /neck/block.1/downsamples.3/MaxPool_output_0 0=0 1=3 11=3 2=2 12=2 3=1 13=1 14=1 15=1 5=1
+BinaryOp         __ws_mul15_0             2 1 /neck/block.1/downsamples.3/MaxPool_output_0 __ws_w15_0 __ws_mul15_0 0=2
+BinaryOp         __ws_mul15_1             2 1 /neck/block.0/conv_down_3x3s.3/act/Relu_output_0_splitncnn_0 __ws_w15_1 __ws_mul15_1 0=2
+BinaryOp         /neck/block.1/weighted_sum_2_input.0_1/Einsum_output_0 2 1 __ws_mul15_0 __ws_mul15_1 /neck/block.1/weighted_sum_2_input.0_1/Einsum_output_0 0=0
+ReLU             /neck/block.1/weighted_sum_2_input.0/relu_1/Relu 1 1 /neck/block.1/weighted_sum_2_input.0_1/Einsum_output_0 /neck/block.1/weighted_sum_2_input.0/relu_1/Relu_output_0
+ConvolutionDepthWise /neck/block.1/conv_down_3x3s.3/depthwise_conv/Conv 1 1 /neck/block.1/weighted_sum_2_input.0/relu_1/Relu_output_0 /neck/block.1/conv_down_3x3s.3/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.1/conv_down_3x3s.3/pointwise_conv/Conv 1 1 /neck/block.1/conv_down_3x3s.3/depthwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.3/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.1/conv_down_3x3s.3/act/Relu 1 1 /neck/block.1/conv_down_3x3s.3/pointwise_conv/Conv_output_0 /neck/block.1/conv_down_3x3s.3/act/Relu_output_0
+Interp           /neck/block.2/upsamples.3/Resize 1 1 /neck/block.1/conv_down_3x3s.3/act/Relu_output_0 /neck/block.2/upsamples.3/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul16_0             2 1 /neck/block.1/conv_down_3x3s.2/act/Relu_output_0_splitncnn_0 __ws_w16_0 __ws_mul16_0 0=2
+BinaryOp         __ws_mul16_1             2 1 /neck/block.2/upsamples.3/Resize_output_0 __ws_w16_1 __ws_mul16_1 0=2
+BinaryOp         /neck/block.2/weighted_sum_2_input.3/Einsum_output_0 2 1 __ws_mul16_0 __ws_mul16_1 /neck/block.2/weighted_sum_2_input.3/Einsum_output_0 0=0
+ReLU             /neck/block.2/weighted_sum_2_input.3/relu/Relu 1 1 /neck/block.2/weighted_sum_2_input.3/Einsum_output_0 /neck/block.2/weighted_sum_2_input.3/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.2/conv_up_3x3s.3/depthwise_conv/Conv 1 1 /neck/block.2/weighted_sum_2_input.3/relu/Relu_output_0 /neck/block.2/conv_up_3x3s.3/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.2/conv_up_3x3s.3/pointwise_conv/Conv 1 1 /neck/block.2/conv_up_3x3s.3/depthwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.3/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.2/conv_up_3x3s.3/act/Relu 1 1 /neck/block.2/conv_up_3x3s.3/pointwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.3/act/Relu_output_0
+Interp           /neck/block.2/upsamples.2/Resize 1 1 /neck/block.2/conv_up_3x3s.3/act/Relu_output_0 /neck/block.2/upsamples.2/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul17_0             2 1 /neck/block.1/conv_down_3x3s.1/act/Relu_output_0_splitncnn_0 __ws_w17_0 __ws_mul17_0 0=2
+BinaryOp         __ws_mul17_1             2 1 /neck/block.2/upsamples.2/Resize_output_0 __ws_w17_1 __ws_mul17_1 0=2
+BinaryOp         /neck/block.2/weighted_sum_2_input.2/Einsum_output_0 2 1 __ws_mul17_0 __ws_mul17_1 /neck/block.2/weighted_sum_2_input.2/Einsum_output_0 0=0
+ReLU             /neck/block.2/weighted_sum_2_input.2/relu/Relu 1 1 /neck/block.2/weighted_sum_2_input.2/Einsum_output_0 /neck/block.2/weighted_sum_2_input.2/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.2/conv_up_3x3s.2/depthwise_conv/Conv 1 1 /neck/block.2/weighted_sum_2_input.2/relu/Relu_output_0 /neck/block.2/conv_up_3x3s.2/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.2/conv_up_3x3s.2/pointwise_conv/Conv 1 1 /neck/block.2/conv_up_3x3s.2/depthwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.2/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.2/conv_up_3x3s.2/act/Relu 1 1 /neck/block.2/conv_up_3x3s.2/pointwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.2/act/Relu_output_0
+Interp           /neck/block.2/upsamples.1/Resize 1 1 /neck/block.2/conv_up_3x3s.2/act/Relu_output_0 /neck/block.2/upsamples.1/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul18_0             2 1 /neck/block.1/conv_down_3x3s.0/act/Relu_output_0_splitncnn_0 __ws_w18_0 __ws_mul18_0 0=2
+BinaryOp         __ws_mul18_1             2 1 /neck/block.2/upsamples.1/Resize_output_0 __ws_w18_1 __ws_mul18_1 0=2
+BinaryOp         /neck/block.2/weighted_sum_2_input.1/Einsum_output_0 2 1 __ws_mul18_0 __ws_mul18_1 /neck/block.2/weighted_sum_2_input.1/Einsum_output_0 0=0
+ReLU             /neck/block.2/weighted_sum_2_input.1/relu/Relu 1 1 /neck/block.2/weighted_sum_2_input.1/Einsum_output_0 /neck/block.2/weighted_sum_2_input.1/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.2/conv_up_3x3s.1/depthwise_conv/Conv 1 1 /neck/block.2/weighted_sum_2_input.1/relu/Relu_output_0 /neck/block.2/conv_up_3x3s.1/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.2/conv_up_3x3s.1/pointwise_conv/Conv 1 1 /neck/block.2/conv_up_3x3s.1/depthwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.1/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.2/conv_up_3x3s.1/act/Relu 1 1 /neck/block.2/conv_up_3x3s.1/pointwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.1/act/Relu_output_0
+Interp           /neck/block.2/upsamples.0/Resize 1 1 /neck/block.2/conv_up_3x3s.1/act/Relu_output_0 /neck/block.2/upsamples.0/Resize_output_0 0=2 1=2.000000e+00 2=2.000000e+00 3=0 4=0 6=0
+BinaryOp         __ws_mul19_0             2 1 /neck/block.1/conv_up_3x3s.0/act/Relu_output_0_splitncnn_0 __ws_w19_0 __ws_mul19_0 0=2
+BinaryOp         __ws_mul19_1             2 1 /neck/block.2/upsamples.0/Resize_output_0 __ws_w19_1 __ws_mul19_1 0=2
+BinaryOp         /neck/block.2/weighted_sum_2_input.0/Einsum_output_0 2 1 __ws_mul19_0 __ws_mul19_1 /neck/block.2/weighted_sum_2_input.0/Einsum_output_0 0=0
+ReLU             /neck/block.2/weighted_sum_2_input.0/relu/Relu 1 1 /neck/block.2/weighted_sum_2_input.0/Einsum_output_0 /neck/block.2/weighted_sum_2_input.0/relu/Relu_output_0
+ConvolutionDepthWise /neck/block.2/conv_up_3x3s.0/depthwise_conv/Conv 1 1 /neck/block.2/weighted_sum_2_input.0/relu/Relu_output_0 /neck/block.2/conv_up_3x3s.0/depthwise_conv/Conv_output_0 0=64 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=0 6=576 7=64
+Convolution      /neck/block.2/conv_up_3x3s.0/pointwise_conv/Conv 1 1 /neck/block.2/conv_up_3x3s.0/depthwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.0/pointwise_conv/Conv_output_0 0=64 1=1 11=1 2=1 12=1 3=1 13=1 4=0 14=0 15=0 16=0 5=1 6=4096
+ReLU             /neck/block.2/conv_up_3x3s.0/act/Relu 1 1 /neck/block.2/conv_up_3x3s.0/pointwise_conv/Conv_output_0 /neck/block.2/conv_up_3x3s.0/act/Relu_output_0
+Convolution      /heatmap_rec/heatmap_rec.0/Conv 1 1 /neck/block.2/conv_up_3x3s.0/act/Relu_output_0 /heatmap_rec/heatmap_rec.0/Conv_output_0 0=4 1=3 11=3 2=1 12=1 3=1 13=1 4=1 14=1 15=1 16=1 5=1 6=2304
+Sigmoid          /heatmap_rec/heatmap_rec.1/Sigmoid 1 1 /heatmap_rec/heatmap_rec.0/Conv_output_0 heatmap

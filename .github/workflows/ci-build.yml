@@ -29,6 +29,9 @@ jobs:
             qt5-image-formats-plugins \
             libgl1-mesa-dev libxkbcommon-dev pkg-config
 
+      - name: Build ncnn static library
+        run: bash scripts/build-ncnn.sh
+
       - name: Build application
         run: |
           mkdir -p build-app && cd build-app
@@ -74,6 +77,10 @@ jobs:
           fi
           echo "MinGW bin: $MINGW_BIN"
           [ -n "$MINGW_BIN" ] && echo "$MINGW_BIN" >> "$GITHUB_PATH"
+
+      - name: Build ncnn static library
+        shell: bash
+        run: bash scripts/build-ncnn.sh
 
       - name: Build application
         shell: bash

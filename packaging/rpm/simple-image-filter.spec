@@ -36,6 +36,9 @@ if [ -n "$DTS_ROOT" ]; then
     export LD_LIBRARY_PATH="$DTS_ROOT/usr/lib64:$DTS_ROOT/usr/lib:$DTS_ROOT/usr/lib64/dyninst:$DTS_ROOT/usr/lib/dyninst${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 fi
 
+# 构建 ncnn 静态库（CentOS 7 无 OpenMP，用 simpleomp，避免引入 libgomp）
+bash scripts/build-ncnn.sh
+
 QMAKE=/usr/lib64/qt5/bin/qmake
 if [ ! -x "$QMAKE" ]; then
     QMAKE=$(command -v qmake-qt5 || true)

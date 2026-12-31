@@ -15,6 +15,7 @@
 
 class QComboBox;
 class QLabel;
+class QPushButton;
 class QSlider;
 class QWidget;
 
@@ -67,10 +68,14 @@ public:
 
 private:
     void updateOutputInfo();
+    void autoDetectBorder();
 
     PerspectiveView *m_view = nullptr;
     QComboBox *m_scanMode = nullptr;
     QLabel *m_outputInfo = nullptr;
+    QLabel *m_detectStatus = nullptr;
+    QPushButton *m_autoDetect = nullptr;
+    QImage m_image;
 };
 
 #endif // UI_LOCALDIALOGS_H

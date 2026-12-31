@@ -10,5 +10,7 @@
         <file>icon/reset.svg</file>
         <file>icon/close.svg</file>
         <file>icon/simple-image-filter.png</file>
+        <file>models/docaligner_lcnet100.param</file>
+        <file>models/docaligner_lcnet100.bin</file>
     </qresource>
 </RCC>

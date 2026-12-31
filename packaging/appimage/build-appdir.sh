@@ -43,7 +43,10 @@ case "$QT_VERSION" in
         ;;
 esac
 
-# 2) 编译并安装到 AppDir/usr
+# 2) 构建 ncnn 静态库（供 qmake 链接；产物在 $ROOT/build-ncnn）
+bash "$ROOT/scripts/build-ncnn.sh" "$ROOT/build-ncnn"
+
+# 3) 编译并安装到 AppDir/usr
 rm -rf "$BUILD" "$APPDIR"
 mkdir -p "$BUILD"
 cd "$BUILD"

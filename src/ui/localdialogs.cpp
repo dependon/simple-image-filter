@@ -3,8 +3,10 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "localdialogs.h"
+#include "core/docaligner.h"
 #include "core/filterpipeline.h"
 
+#include <QApplication>
 #include <QButtonGroup>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -13,6 +15,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QVBoxLayout>
+#include <QtMath>
 #include <algorithm>
 
 namespace {
@@ -384,6 +387,7 @@ QImage RepairDialog::applyTo(const QImage &base) const
 
 PerspectiveDialog::PerspectiveDialog(const QImage &image, QWidget *parent)
     : QDialog(parent)
+    , m_image(image)
 {
     setWindowTitle(QStringLiteral("文档透视校正"));
     resize(1060, 660);
@@ -422,6 +426,16 @@ PerspectiveDialog::PerspectiveDialog(const QImage &image, QWidget *parent)
 
     auto *note = dimLabel(QStringLiteral("四个角按 左上 → 右上 → 右下 → 左下 的顺序连接；拖到纸张四个角后，外侧多余背景会被裁掉并按平均边长输出新尺寸。套用扫描增强后可直接得到类似扫描仪的文档效果。"), sideWrap);
     side->addWidget(note);
+
+    side->addSpacing(4);
+    m_autoDetect = new QPushButton(QStringLiteral("自动检测边框"), sideWrap);
+    m_autoDetect->setObjectName(QStringLiteral("perspectiveAutoDetect"));
+    m_autoDetect->setCursor(Qt::PointingHandCursor);
+    m_autoDetect->setToolTip(QStringLiteral("调用内置 DocAligner 模型识别纸张四角并预填，识别后仍可手动拖动微调"));
+    side->addWidget(m_autoDetect);
+    m_detectStatus = dimLabel(QStringLiteral("点击按钮自动识别文档四角；识别失败时可手动拖动四角。"), sideWrap);
+    m_detectStatus->setObjectName(QStringLiteral("perspectiveDetectStatus"));
+    side->addWidget(m_detectStatus);
     side->addStretch();
 
     auto *resetBtn = new QPushButton(QStringLiteral("重置四角"), sideWrap);
@@ -441,6 +455,7 @@ PerspectiveDialog::PerspectiveDialog(const QImage &image, QWidget *parent)
         updateOutputInfo();
     });
     connect(resetBtn, &QPushButton::clicked, m_view, &PerspectiveView::resetQuad);
+    connect(m_autoDetect, &QPushButton::clicked, this, &PerspectiveDialog::autoDetectBorder);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
@@ -456,6 +471,35 @@ void PerspectiveDialog::updateOutputInfo()
         m_outputInfo->setText(QStringLiteral("输出尺寸：—"));
     else
         m_outputInfo->setText(QStringLiteral("输出尺寸：%1 × %2 px").arg(out.width()).arg(out.height()));
+}
+
+void PerspectiveDialog::autoDetectBorder()
+{
+    if (!m_autoDetect || !m_view || m_image.isNull())
+        return;
+    m_autoDetect->setEnabled(false);
+    if (m_detectStatus) {
+        m_detectStatus->setStyleSheet(QStringLiteral("color: #A6AEBC; font-size: 11px;"));
+        m_detectStatus->setText(QStringLiteral("正在检测文档边框…"));
+    }
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const DocQuadResult res = DocAligner::instance().detect(m_image);
+    QApplication::restoreOverrideCursor();
+    m_autoDetect->setEnabled(true);
+
+    if (res.valid) {
+        m_view->setQuad(res.quad);
+        if (m_detectStatus) {
+            m_detectStatus->setStyleSheet(QStringLiteral("color: #7ED6A0; font-size: 11px;"));
+            m_detectStatus->setText(QStringLiteral("已自动检测文档边框（置信度 %1%），可继续拖动四角微调").arg(qRound(res.confidence * 100)));
+        }
+    } else {
+        if (m_detectStatus) {
+            m_detectStatus->setStyleSheet(QStringLiteral("color: #E2A85C; font-size: 11px;"));
+            m_detectStatus->setText(QStringLiteral("未检测到完整文档边框（%1），请手动拖动四角").arg(res.error));
+        }
+    }
+    updateOutputInfo();
 }
 
 int PerspectiveDialog::scanMode() const

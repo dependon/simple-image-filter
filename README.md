@@ -20,7 +20,7 @@
 - **局部编辑**（左侧「局部」标签）：
   - **局部调整**：画笔 / 线性渐变 / 径向渐变蒙版，支持羽化、反转蒙版、橡皮擦；局部效果含模糊、马赛克、提亮、压暗、增饱和、降饱和、暖色、冷色、锐化、局部黑白，实时预览并作为一步撤销
   - **消除修复**：画笔涂抹后自动修复，提供「污点修复」（平滑扩散，适合小瑕疵）与「内容识别消除」（从周围纹理搜索复制填充，适合物体、水印）
-  - **文档透视校正**：拖动四角对齐纸张边缘做四点透视拉正，可同时叠加「扫描件·增强」或「扫描件·黑白」
+  - **文档透视校正**：拖动四角对齐纸张边缘做四点透视拉正；支持「自动检测边框」（内置 DocAligner 小模型，离线本地推理，识别后可继续拖动微调），可同时叠加「扫描件·增强」或「扫描件·黑白」
 - **标注与涂鸦**（左侧「标注」标签，10 种工具）：
   - **工具**：选择、画笔、高亮笔（半透明荧光笔，自动切换黄色）、橡皮擦（擦除笔迹并在断开处拆分；碰到形状/箭头/文字整体删除）、直线、箭头、矩形、圆角矩形、椭圆、文字
   - **样式**：10 色预设色板 + 自定义取色；粗细 1–20 px（高亮默认 14 px，橡皮大小 12–80 px）；形状支持「仅描边 / 纯填充 / 描边 + 填充」；文字支持字号 14–72 px、加粗、半透明底片、多行输入
@@ -46,13 +46,19 @@
 
 ## 构建
 
-需要 Qt 5.12+ 或 Qt 6 的 `core gui widgets concurrent` 模块（无需 DTK、无需 QtSvg），以及支持 C++17 的编译器；OpenMP 为可选项。
+需要 Qt 5.12+ 或 Qt 6 的 `core gui widgets concurrent` 模块（无需 DTK、无需 QtSvg）、支持 C++17 的编译器与 CMake（构建 ncnn 静态库）；OpenMP 为可选项。
 
 ```bash
+# 先构建本地推理运行时 ncnn 静态库（产物在 build-ncnn/）
+bash scripts/build-ncnn.sh
+
+# 再构建应用
 mkdir build && cd build
 qmake ../simple-image-filter-process.pro VERSION=2.0.0
 make -j4
 ```
+
+Windows（MinGW）下同样在 Git Bash 中执行 `bash scripts/build-ncnn.sh`（需保证 `cmake` 与 MinGW 的 `gcc/g++` 在 PATH 中），ncnn 会自动使用 OpenMP 构建；Linux 默认使用 simpleomp，不引入 `libgomp` 依赖。
 
 可选 qmake 参数：
 
@@ -65,9 +71,10 @@ make -j4
 
 ## 单元测试
 
-覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互及主窗口全流程，共 **12 个测试套件 / 101 个用例**。
+覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填及主窗口全流程，共 **13 个测试套件 / 110 个用例**。
 
 ```bash
+bash scripts/build-ncnn.sh
 mkdir build-tests && cd build-tests
 qmake ../tests/tests.pro
 make -j4
@@ -78,7 +85,7 @@ QT_QPA_PLATFORM=offscreen ./unit_tests
 
 仓库通过 Gitee 镜像同步到 GitHub（`dependon/simple-image-filter`）。
 
-- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上编译并运行全部 101 个单元测试。
+- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上先构建 ncnn 静态库，再编译并运行全部 110 个单元测试。
 - `.github/workflows/release.yml`：推送版本 tag（`2.0.0` 或 `v2.0.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
 
 | 产物 | 构建环境 | 说明 |
@@ -123,12 +130,16 @@ docker run --rm -v "$PWD":/workspace -w /workspace quay.io/pypa/manylinux2014_x8
 src/
   main.cpp                 应用入口（版本号、翻译路径）
   application.h/.cpp       应用对象
-  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、导入导出、快捷键常量
+  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、AI 模型资源与 DocAligner、导入导出、快捷键常量
+  models/                  内置 ncnn 模型（DocAligner lcnet100 param/bin，Apache-2.0）
   ui/                      主窗口、工具轨、画布、属性面板、对话框、设计 Token 与图标
   api/imageapi.cpp         原有滤镜算法（保留）
   install/                 桌面入口文件
   icon/                    应用图标（原图 / 256px / ico）
-tests/                     QtTest 单元测试（12 个套件 / 101 个用例）
+tests/                     QtTest 单元测试（13 个套件 / 110 个用例）
+third_party/ncnn/          ncnn 20261020 源码（BSD-3-Clause，静态库由 scripts/build-ncnn.sh 构建）
+tools/ai/                  AI 模型转换脚本与说明（DocAligner ONNX 改写等）
+scripts/                   ncnn 构建脚本
 packaging/
   appimage/                AppDir 构建与 AppImage 打包脚本
   rpm/                     RPM spec 与 CentOS 7 构建脚本
@@ -138,5 +149,7 @@ debian/                    Debian / Ubuntu 打包配置
 ```
 
 ## License
+
+本项目以 GPL-3.0-or-later 发布；第三方组件（ncnn BSD-3-Clause、DocAligner 模型 Apache-2.0）见 `THIRD_PARTY_NOTICES.md`。
 
 GPLv3+ · Copyright (C) 2020 ~ 2022 LiuMingHang
