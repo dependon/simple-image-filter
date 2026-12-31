@@ -22,6 +22,7 @@ SOURCES += \
     ../src/api/imageapi.cpp \
     ../src/core/undocontroller.cpp \
     ../src/core/filterpipeline.cpp \
+    ../src/core/filterlibrary.cpp \
     ../src/core/cropgeometry.cpp \
     ../src/core/imageio.cpp \
     ../src/ui/theme.cpp \
@@ -46,6 +47,7 @@ HEADERS += \
     ../src/core/shortcuts.h \
     ../src/core/undocontroller.h \
     ../src/core/filterpipeline.h \
+    ../src/core/filterlibrary.h \
     ../src/core/cropgeometry.h \
     ../src/core/imageio.h \
     ../src/ui/theme.h \

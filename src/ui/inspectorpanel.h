@@ -21,6 +21,7 @@ class QComboBox;
 class QPushButton;
 class QSpinBox;
 class QTabWidget;
+class QScrollArea;
 
 class InspectorPanel : public QWidget
 {
@@ -64,12 +65,17 @@ private:
     void updateParamLabel(Param &param, int value);
     void refreshFilterThumbnails();
     void refreshFilterSelection();
+    void applyCategoryFilter(int category);
     void updateResizeButton();
 
     QTabWidget *m_tabs = nullptr;
     QButtonGroup *m_categoryGroup = nullptr;
     QButtonGroup *m_filterGroup = nullptr;
     QButtonGroup *m_ratioGroup = nullptr;
+    QScrollArea *m_filterScroll = nullptr;
+    QWidget *m_filterGridHost = nullptr;
+    QLabel *m_filterCountLabel = nullptr;
+    bool m_thumbsBuilt = false;
     QList<Param> m_params;
     QSlider *m_strengthSlider = nullptr;
     QLabel *m_strengthLabel = nullptr;

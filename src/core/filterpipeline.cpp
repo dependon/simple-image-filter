@@ -123,20 +123,7 @@ QImage applyAdjustments(const QImage &src, const FilterSpec &spec)
 
 QImage applyPreset(const QImage &src, FilterKind kind)
 {
-    switch (kind) {
-    case FilterKind::Warm:           return QImageAPI::warnImage(src, 30);
-    case FilterKind::Cool:           return QImageAPI::coolImage(src, 30);
-    case FilterKind::OldPhoto:       return QImageAPI::oldImage(src);
-    case FilterKind::Gray:           return QImageAPI::GrayScaleImage(src);
-    case FilterKind::Bilateral:      return QImageAPI::QImageD_RunBEEPSHorizontalVertical(src, 0.02, 10);
-    case FilterKind::Metal:          return QImageAPI::Metal(src);
-    case FilterKind::Inverse:        return QImageAPI::InverseColorImage(src);
-    case FilterKind::Laplace:        return QImageAPI::LaplaceSharpen(src);
-    case FilterKind::Sobel:          return QImageAPI::SobelEdge(src);
-    case FilterKind::Contour:        return QImageAPI::ContourExtraction(src);
-    case FilterKind::Binary:         return QImageAPI::Binaryzation(src);
-    default:                         return src;
-    }
+    return FilterLibrary::apply(src, kind);
 }
 
 QImage blend(const QImage &base, const QImage &effect, int strength)
@@ -274,20 +261,5 @@ bool FilterPipeline::isNeutral(const FilterSpec &spec)
 
 QString FilterPipeline::filterName(FilterKind kind)
 {
-    switch (kind) {
-    case FilterKind::None:      return QStringLiteral("原图");
-    case FilterKind::Warm:      return QStringLiteral("暖阳胶片");
-    case FilterKind::Cool:      return QStringLiteral("冷调海风");
-    case FilterKind::OldPhoto:  return QStringLiteral("老照片");
-    case FilterKind::Gray:      return QStringLiteral("经典黑白");
-    case FilterKind::Bilateral: return QStringLiteral("磨皮柔焦");
-    case FilterKind::Metal:     return QStringLiteral("金属质感");
-    case FilterKind::Inverse:   return QStringLiteral("反色");
-    case FilterKind::Laplace:   return QStringLiteral("拉普拉斯锐化");
-    case FilterKind::Sobel:     return QStringLiteral("Sobel 边缘");
-    case FilterKind::Contour:   return QStringLiteral("轮廓提取");
-    case FilterKind::Binary:    return QStringLiteral("二值化");
-    case FilterKind::Adjust:    return QStringLiteral("基础调整");
-    }
-    return QString();
+    return FilterLibrary::name(kind);
 }

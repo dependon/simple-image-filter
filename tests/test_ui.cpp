@@ -159,6 +159,7 @@ class TestInspectorAndDialogs : public QObject
 private slots:
     void inspectorStatesAndSignals();
     void inspectorFilterCards();
+    void categoryFilterShowsMatchingPresets();
     void iconsRenderFullSize();
     void inlineResizeControls();
     void exportDialogOptions();
@@ -211,7 +212,7 @@ void TestInspectorAndDialogs::inspectorFilterCards()
     const QImage img = TestHelpers::makeImage(64, 48);
     p.setSourceImage(img);
     const auto cards = p.findChildren<QPushButton *>(QStringLiteral("filterCard"));
-    QCOMPARE(cards.size(), 12);
+    QCOMPARE(cards.size(), FilterLibrary::kinds().size());
     for (auto *card : cards) {
         auto *thumb = card->findChild<QLabel *>(QStringLiteral("thumb"));
         auto *name = card->findChild<QLabel *>(QStringLiteral("filterName"));
@@ -233,6 +234,56 @@ void TestInspectorAndDialogs::inspectorFilterCards()
     }
     QCOMPARE(previewSpy.count(), 1);
     QCOMPARE(previewSpy.first().at(0).value<FilterSpec>().kind, FilterKind::Gray);
+}
+
+void TestInspectorAndDialogs::categoryFilterShowsMatchingPresets()
+{
+    InspectorPanel p;
+    p.resize(320, 700);
+    p.show();
+    p.setSelectedTab(1);
+    QTest::qWait(50);
+
+    // 8 个分类控件：全部 / 扫描 / 人像 / 风光 / 风格 / 光学 / 特效 / 黑白
+    int chipCount = 0;
+    QPushButton *scanChip = nullptr;
+    for (auto *b : p.findChildren<QPushButton *>()) {
+        // 只统计滤镜标签页内可见的分类 chip，裁剪标签页也有同名 chip
+        if (b->property("chip").toBool() && b->isVisible()) {
+            ++chipCount;
+            if (b->text() == QStringLiteral("扫描"))
+                scanChip = b;
+        }
+    }
+    QCOMPARE(chipCount, 8);
+    QVERIFY(scanChip);
+
+    scanChip->click();
+    QTest::qWait(30);
+    int visible = 0;
+    bool hasDocScan = false;
+    for (auto *card : p.findChildren<QPushButton *>(QStringLiteral("filterCard"))) {
+        if (card->isVisible()) {
+            ++visible;
+            hasDocScan = hasDocScan
+                || card->property("filterKind").toInt() == static_cast<int>(FilterKind::DocScan);
+        }
+    }
+    QCOMPARE(visible, FilterLibrary::kindsForCategory(FilterLibrary::CatScan).size());
+    QVERIFY(hasDocScan);
+
+    // 切回「全部」恢复完整列表
+    QPushButton *allChip = nullptr;
+    for (auto *b : p.findChildren<QPushButton *>())
+        if (b->property("chip").toBool() && b->isVisible() && b->text() == QStringLiteral("全部"))
+            allChip = b;
+    QVERIFY(allChip);
+    allChip->click();
+    QTest::qWait(30);
+    visible = 0;
+    for (auto *card : p.findChildren<QPushButton *>(QStringLiteral("filterCard")))
+        if (card->isVisible()) ++visible;
+    QCOMPARE(visible, FilterLibrary::kinds().size());
 }
 
 void TestInspectorAndDialogs::iconsRenderFullSize()

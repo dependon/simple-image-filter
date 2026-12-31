@@ -20,6 +20,7 @@
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSlider>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -138,6 +139,52 @@ QImage makePresetScene()
     return img;
 }
 
+// 文档类预设专用示例图：白纸、文字行与红色印章，缩略图一眼能看出“拍成扫描件”的效果
+QImage makeDocumentScene()
+{
+    QImage img(320, 216, QImage::Format_ARGB32);
+    img.fill(QColor(QStringLiteral("#EAE4D4")));
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setPen(Qt::NoPen);
+
+    QLinearGradient shade(0, 0, 320, 216);
+    shade.setColorAt(0.0, QColor(255, 255, 255, 95));
+    shade.setColorAt(0.55, QColor(255, 255, 255, 20));
+    shade.setColorAt(1.0, QColor(120, 108, 86, 85));
+    p.fillRect(img.rect(), shade);
+
+    p.setBrush(QColor(QStringLiteral("#2B2B2B")));
+    p.drawRoundedRect(QRectF(30, 26, 116, 11), 3, 3);
+    p.setBrush(QColor(QStringLiteral("#4A4A4A")));
+    for (int row = 0; row < 7; ++row) {
+        const double y = 54 + row * 17;
+        const double endX = 30 + ((row % 3 == 2) ? 152.0 : 242.0);
+        for (double x = 30; x < endX;) {
+            double seg = 16 + ((row * 7 + static_cast<int>(x)) % 9) * 2.4;
+            if (x + seg > endX)
+                seg = endX - x;
+            p.drawRoundedRect(QRectF(x, y, seg, 5.5), 2, 2);
+            x += seg + 7;
+        }
+    }
+
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(198, 62, 50, 195), 3));
+    p.drawEllipse(QPointF(256, 150), 30, 30);
+    p.setPen(QPen(QColor(198, 62, 50, 195), 2));
+    p.drawEllipse(QPointF(256, 150), 22, 22);
+    p.drawLine(QPointF(242, 150), QPointF(270, 150));
+
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(QStringLiteral("#D9CBA6")));
+    QPolygonF fold;
+    fold << QPointF(320, 184) << QPointF(320, 216) << QPointF(288, 216);
+    p.drawPolygon(fold);
+    p.end();
+    return img;
+}
+
 QPixmap presetThumbnail(FilterKind kind, const QSize &logicalSize)
 {
     static QHash<int, QPixmap> cache;
@@ -149,7 +196,10 @@ QPixmap presetThumbnail(FilterKind kind, const QSize &logicalSize)
     FilterSpec spec;
     spec.kind = kind;
     spec.strength = 100;
-    const QImage filtered = FilterPipeline::applySync(makePresetScene(), spec);
+    static const QImage landscapeScene = makePresetScene();
+    static const QImage documentScene = makeDocumentScene();
+    const bool isDoc = kind == FilterKind::DocScan || kind == FilterKind::DocScanBW;
+    const QImage filtered = FilterPipeline::applySync(isDoc ? documentScene : landscapeScene, spec);
     const QImage scaled = filtered.scaled(logicalSize * 2, Qt::KeepAspectRatioByExpanding,
                                           Qt::SmoothTransformation);
     const QRect crop((scaled.width() - logicalSize.width() * 2) / 2,
@@ -354,53 +404,64 @@ void InspectorPanel::buildAdjustTab()
 
 void InspectorPanel::buildFilterTab()
 {
-    auto *scroll = new QScrollArea(this);
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    auto *page = new QWidget(scroll);
+    auto *page = new QWidget(this);
     auto *lay = new QVBoxLayout(page);
-    lay->setContentsMargins(18, 12, 18, 12);
-    lay->setSpacing(10);
-    scroll->setWidget(page);
-    m_tabs->addTab(scroll, QStringLiteral("滤镜"));
+    lay->setContentsMargins(12, 12, 12, 12);
+    lay->setSpacing(8);
+    m_tabs->addTab(page, QStringLiteral("滤镜"));
 
     lay->addWidget(sectionLabel(QStringLiteral("分类"), page));
-    auto *catRow = new QHBoxLayout;
-    catRow->setSpacing(6);
+    auto *catGrid = new QGridLayout;
+    catGrid->setHorizontalSpacing(6);
+    catGrid->setVerticalSpacing(6);
     m_categoryGroup = new QButtonGroup(this);
-    const QStringList cats = {QStringLiteral("全部"), QStringLiteral("风格"), QStringLiteral("人像"), QStringLiteral("特效")};
+    const QList<int> cats = FilterLibrary::categories();
     for (int i = 0; i < cats.size(); ++i) {
-        auto *b = chipButton(cats[i], page, true);
-        b->setProperty("category", i);
-        if (i == 0) b->setChecked(true);
-        m_categoryGroup->addButton(b, i);
-        catRow->addWidget(b);
+        auto *b = chipButton(FilterLibrary::categoryName(cats[i]), page, true);
+        b->setProperty("category", cats[i]);
+        if (cats[i] == FilterLibrary::CatAll)
+            b->setChecked(true);
+        m_categoryGroup->addButton(b, cats[i]);
+        catGrid->addWidget(b, i / 4, i % 4);
     }
-    catRow->addStretch();
-    lay->addLayout(catRow);
+    lay->addLayout(catGrid);
 
-    lay->addWidget(sectionLabel(QStringLiteral("滤镜预设"), page));
-    auto *grid = new QGridLayout;
-    grid->setHorizontalSpacing(10);
+    auto *gridHead = new QHBoxLayout;
+    gridHead->addWidget(sectionLabel(QStringLiteral("滤镜预设"), page));
+    m_filterCountLabel = new QLabel(page);
+    m_filterCountLabel->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px;"));
+    gridHead->addStretch();
+    gridHead->addWidget(m_filterCountLabel);
+    lay->addLayout(gridHead);
+
+    auto *scroll = new QScrollArea(page);
+    scroll->setObjectName(QStringLiteral("filterScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setStyleSheet(QStringLiteral("QScrollArea { background: transparent; border: 0; }"));
+    auto *gridHost = new QWidget(scroll);
+    gridHost->setStyleSheet(QStringLiteral("background: transparent;"));
+    auto *grid = new QGridLayout(gridHost);
+    grid->setContentsMargins(0, 0, 4, 0);
+    grid->setHorizontalSpacing(8);
     grid->setVerticalSpacing(6);
-    m_filterGroup = new QButtonGroup(this);
+    grid->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    scroll->setWidget(gridHost);
+    m_filterScroll = scroll;
+    m_filterGridHost = gridHost;
+    lay->addWidget(scroll, 1);
 
-    struct Preset { FilterKind kind; int category; };
-    const QList<Preset> presets = {
-        {FilterKind::None,      0}, {FilterKind::Warm,     1},
-        {FilterKind::Cool,      1}, {FilterKind::OldPhoto, 1},
-        {FilterKind::Gray,      1}, {FilterKind::Bilateral,2},
-        {FilterKind::Metal,     3}, {FilterKind::Inverse,  3},
-        {FilterKind::Contour,   3}, {FilterKind::Binary,   3},
-        {FilterKind::Laplace,   3}, {FilterKind::Sobel,    3}
-    };
-    for (int i = 0; i < presets.size(); ++i) {
-        auto *card = new QPushButton(page);
+    m_filterGroup = new QButtonGroup(this);
+    const QList<FilterKind> kinds = FilterLibrary::kinds();
+    for (int i = 0; i < kinds.size(); ++i) {
+        const FilterKind kind = kinds[i];
+        auto *card = new QPushButton(gridHost);
         card->setCheckable(true);
         card->setObjectName(QStringLiteral("filterCard"));
         card->setCursor(Qt::PointingHandCursor);
-        card->setProperty("filterKind", static_cast<int>(presets[i].kind));
-        card->setProperty("category", presets[i].category);
+        card->setProperty("filterKind", static_cast<int>(kind));
+        card->setProperty("category", FilterLibrary::categoryOf(kind));
         card->setFixedSize(88, 86);
         card->setStyleSheet(QStringLiteral(
             "QPushButton#filterCard { background: #232730; border: 1px solid #2C323C;"
@@ -416,7 +477,7 @@ void InspectorPanel::buildFilterTab()
         thumb->setAlignment(Qt::AlignCenter);
         thumb->setAttribute(Qt::WA_TransparentForMouseEvents, true);
         thumb->setStyleSheet(QStringLiteral("background: transparent; border: 0;"));
-        auto *nm = new QLabel(FilterPipeline::filterName(presets[i].kind), card);
+        auto *nm = new QLabel(FilterPipeline::filterName(kind), card);
         nm->setObjectName(QStringLiteral("filterName"));
         nm->setAlignment(Qt::AlignCenter);
         nm->setAttribute(Qt::WA_TransparentForMouseEvents, true);
@@ -432,21 +493,21 @@ void InspectorPanel::buildFilterTab()
         badge->hide();
         cardLay->addWidget(thumb, 0, Qt::AlignCenter);
         cardLay->addWidget(nm);
-        m_filterGroup->addButton(card, static_cast<int>(presets[i].kind));
+        m_filterGroup->addButton(card, static_cast<int>(kind));
         grid->addWidget(card, i / 3, i % 3);
-        if (presets[i].kind == FilterKind::None)
+        if (kind == FilterKind::None)
             card->setChecked(true);
 
-        connect(card, &QPushButton::clicked, this, [this, kind = presets[i].kind] {
+        connect(card, &QPushButton::clicked, this, [this, kind] {
             m_filterKind = kind;
             refreshFilterSelection();
             emit previewRequested(currentSpec());
         });
     }
-    lay->addLayout(grid);
-    refreshFilterThumbnails();
     refreshFilterSelection();
+    applyCategoryFilter(FilterLibrary::CatAll);
 
+    // 以下控件固定在面板底部，不随预设网格滚动
     auto *strHead = new QHBoxLayout;
     strHead->addWidget(sectionLabel(QStringLiteral("滤镜强度"), page));
     m_strengthLabel = new QLabel(QStringLiteral("100%"), page);
@@ -467,14 +528,6 @@ void InspectorPanel::buildFilterTab()
         emit commitRequested(currentSpec(),
                              QStringLiteral("应用滤镜 · %1").arg(FilterPipeline::filterName(m_filterKind)));
     });
-    connect(m_categoryGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this,
-            [this, grid](QAbstractButton *btn) {
-        const int cat = m_categoryGroup->id(btn);
-        for (int i = 0; i < grid->count(); ++i) {
-            auto *w = grid->itemAt(i)->widget();
-            if (w) w->setVisible(cat == 0 || w->property("category").toInt() == cat);
-        }
-    });
 
     auto *foot = new QHBoxLayout;
     foot->setSpacing(8);
@@ -484,13 +537,43 @@ void InspectorPanel::buildFilterTab()
     foot->addWidget(resetBtn);
     foot->addWidget(applyBtn);
     lay->addLayout(foot);
-    lay->addStretch();
     connect(resetBtn, &QPushButton::clicked, this, &InspectorPanel::resetOriginalRequested);
     connect(applyBtn, &QPushButton::clicked, this, [this] {
         emit commitRequested(currentSpec(),
                              m_filterKind == FilterKind::None ? QStringLiteral("应用调整")
                                                               : FilterPipeline::filterName(m_filterKind));
     });
+    connect(m_categoryGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this,
+            [this](QAbstractButton *btn) {
+        applyCategoryFilter(m_categoryGroup->id(btn));
+        if (m_filterScroll)
+            m_filterScroll->verticalScrollBar()->setValue(0);
+    });
+    // 预设缩略图较耗时，首次切到滤镜标签时再生成，避免拖慢应用启动
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int idx) {
+        if (idx == 1 && !m_thumbsBuilt) {
+            m_thumbsBuilt = true;
+            refreshFilterThumbnails();
+        }
+    });
+}
+
+void InspectorPanel::applyCategoryFilter(int category)
+{
+    if (!m_filterGroup || !m_filterGridHost)
+        return;
+    int visible = 0;
+    for (QAbstractButton *b : m_filterGroup->buttons()) {
+        const bool on = (category == FilterLibrary::CatAll)
+                        || (b->property("category").toInt() == category);
+        b->setVisible(on);
+        if (on)
+            ++visible;
+    }
+    if (m_filterCountLabel)
+        m_filterCountLabel->setText(QStringLiteral("%1 款").arg(visible));
+    if (m_filterScroll && m_filterScroll->widget())
+        m_filterScroll->widget()->adjustSize();
 }
 
 void InspectorPanel::buildCropTab()
@@ -659,7 +742,8 @@ void InspectorPanel::setSourceImage(const QImage &image)
 {
     m_source = image;
     if (m_histogram) static_cast<HistogramWidget *>(m_histogram)->setImage(image);
-    refreshFilterThumbnails();
+    if (m_thumbsBuilt)
+        refreshFilterThumbnails();
 }
 
 void InspectorPanel::setDocumentSize(const QSize &size)

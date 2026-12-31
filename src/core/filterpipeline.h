@@ -15,22 +15,7 @@
 #include <atomic>
 #include <functional>
 
-enum class FilterKind {
-    None = 0,
-    Warm,
-    Cool,
-    OldPhoto,
-    Gray,
-    Bilateral,
-    Metal,
-    Inverse,
-    Laplace,
-    Sobel,
-    Contour,
-    Binary,
-    Adjust
-};
-
+#include "filterlibrary.h"
 struct FilterSpec {
     FilterKind kind = FilterKind::None;
     int brightness = 0;   // -100 ~ 100
