@@ -7,6 +7,8 @@
 #include "inspectorpanel.h"
 #include "dialogs.h"
 #include "localdialogs.h"
+#include "annotationview.h"
+#include "annotationpanel.h"
 #include "core/shortcuts.h"
 #include "core/imageio.h"
 #include "core/undocontroller.h"
@@ -252,18 +254,21 @@ void MainWindow::buildUi()
     auto *railFilter = makeRail(QStringLiteral("filter"), QStringLiteral("滤镜"), true);
     auto *railCrop = makeRail(QStringLiteral("crop"), QStringLiteral("裁剪"), true);
     auto *railLocal = makeRail(QStringLiteral("local"), QStringLiteral("局部"), true);
+    auto *railAnnot = makeRail(QStringLiteral("annotate"), QStringLiteral("标注"), true);
     m_railExport = makeRail(QStringLiteral("export"), QStringLiteral("导出"), false);
     m_railGroup = new QButtonGroup(this);
     m_railGroup->addButton(railAdjust, 0);
     m_railGroup->addButton(railFilter, 1);
     m_railGroup->addButton(railCrop, 2);
     m_railGroup->addButton(railLocal, 3);
+    m_railGroup->addButton(railAnnot, 4);
     railAdjust->setChecked(true);
     railLay->addWidget(m_railOpen);
     railLay->addWidget(railAdjust);
     railLay->addWidget(railFilter);
     railLay->addWidget(railCrop);
     railLay->addWidget(railLocal);
+    railLay->addWidget(railAnnot);
     auto *railSep = new QLabel(rail);
     railSep->setObjectName(QStringLiteral("separator"));
     railSep->setFixedSize(36, 1);
@@ -320,6 +325,8 @@ void MainWindow::buildUi()
     m_stageStack->setContentsMargins(0, 0, 0, 0);
     m_canvas = new CanvasWidget(stage);
     m_stageStack->addWidget(m_canvas);
+    m_annotView = new AnnotationView(stage);
+    m_stageStack->addWidget(m_annotView);
 
     // 空状态引导（F01）
     m_emptyWidget = new QWidget(stage);
@@ -399,6 +406,17 @@ void MainWindow::buildUi()
     body->addWidget(m_inspector);
     root->addLayout(body);
 
+    // 标注页 ↔ 标注画布
+    m_inspector->setAnnotationView(m_annotView);
+    if (auto *ap = m_inspector->annotationPanel())
+        connect(ap, &AnnotationPanel::bakeRequested, this, &MainWindow::bakeAnnotation);
+    connect(m_annotView, &AnnotationView::stateChanged, this, [this] {
+        if (m_annotationMode) updateStatus();
+    });
+    connect(m_annotView, &AnnotationView::historyChanged, this, [this] {
+        if (m_annotationMode) updateStatus();
+    });
+
     // Toast 浮层
     m_toast = label(QString(), this, QStringLiteral(""));
     m_toast->setObjectName(QStringLiteral("toast"));
@@ -417,18 +435,27 @@ void MainWindow::buildUi()
     connect(fitBtn, &QPushButton::clicked, m_canvas, &CanvasWidget::fitWindow);
     connect(actualBtn, &QPushButton::clicked, m_canvas, &CanvasWidget::actualSize);
     connect(m_compareBtn, &QToolButton::toggled, this, &MainWindow::toggleCompare);
-    connect(m_undoBtn, &QToolButton::clicked, m_undo, &UndoController::undo);
-    connect(m_redoBtn, &QToolButton::clicked, m_undo, &UndoController::redo);
+    connect(m_undoBtn, &QToolButton::clicked, this, [this] {
+        if (m_annotationMode) m_annotView->undo(); else m_undo->undo();
+    });
+    connect(m_redoBtn, &QToolButton::clicked, this, [this] {
+        if (m_annotationMode) m_annotView->redo(); else m_undo->redo();
+    });
 
     // 属性面板交互连接
     connect(m_inspector, &InspectorPanel::tabChanged, this, [this](int idx) {
         if (auto *b = m_railGroup->button(idx)) b->setChecked(true);
+        if (m_annotationMode && idx != 4)
+            finishAnnotationMode(); // 离开标注页：自动合并未提交的标注
         if (idx == 2 || idx == 3) flushInspectorSession(); // 裁剪/局部工具前先落定/还原属性面板的未提交预览
         static const QStringList names = {
-            QStringLiteral("基础调整"), QStringLiteral("滤镜"), QStringLiteral("裁剪"), QStringLiteral("局部")
+            QStringLiteral("基础调整"), QStringLiteral("滤镜"), QStringLiteral("裁剪"),
+            QStringLiteral("局部"), QStringLiteral("标注")
         };
         m_crumb->setText(QStringLiteral("工作台 / <b>%1</b>").arg(
             idx >= 0 && idx < names.size() ? names.at(idx) : QStringLiteral("编辑")));
+        if (idx == 4 && !m_annotationMode)
+            enterAnnotationMode();
     });
     connect(m_inspector, &InspectorPanel::previewRequested, this, [this](const FilterSpec &spec) {
         if (m_committed.isNull()) return;
@@ -572,11 +599,17 @@ void MainWindow::bindShortcuts()
     add(Shortcuts::Open,       [this] { openFileDialog(); });
     add(Shortcuts::Paste,      [this] { pasteImage(); });
     add(Shortcuts::Export,     [this] { exportImage(); });
-    add(Shortcuts::Undo,       [this] { m_undo->undo(); });
-    add(Shortcuts::Redo,       [this] { m_undo->redo(); });
-    add(Shortcuts::RedoAlt,    [this] { m_undo->redo(); });
+    add(Shortcuts::Undo,       [this] {
+        if (m_annotationMode) m_annotView->undo(); else m_undo->undo();
+    });
+    add(Shortcuts::Redo,       [this] {
+        if (m_annotationMode) m_annotView->redo(); else m_undo->redo();
+    });
+    add(Shortcuts::RedoAlt,    [this] {
+        if (m_annotationMode) m_annotView->redo(); else m_undo->redo();
+    });
     add(Shortcuts::Reset,      [this] {
-        if (m_original.isNull()) return;
+        if (m_annotationMode || m_original.isNull()) return;
         flushInspectorSession();
         if (m_committed != m_original) {
             commitImage(m_original, QStringLiteral("恢复原图"));
@@ -593,13 +626,13 @@ void MainWindow::bindShortcuts()
     add(Shortcuts::FitWindow,  [this] { m_canvas->fitWindow(); });
     add(Shortcuts::ActualSize, [this] { m_canvas->actualSize(); });
     add(Shortcuts::RotateLeft, [this] {
-        if (m_committed.isNull()) return;
+        if (m_committed.isNull() || m_annotationMode) return;
         flushInspectorSession();
         QTransform t; t.rotate(-90);
         commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("左转 90°"));
     });
     add(Shortcuts::RotateRight,[this] {
-        if (m_committed.isNull()) return;
+        if (m_committed.isNull() || m_annotationMode) return;
         flushInspectorSession();
         QTransform t; t.rotate(90);
         commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("右转 90°"));
@@ -631,6 +664,7 @@ void MainWindow::openImage(const QString &path)
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
     endEditSession();
+    discardAnnotationMode();
     m_original = m_committed = m_current = img;
     m_currentPath = path;
     m_dirty = false;
@@ -657,6 +691,7 @@ void MainWindow::onUndoImageChanged(const QImage &image, const QString &label)
 {
     if (m_suppressUndoImageSignal) return;
     if (image.isNull()) return;
+    discardAnnotationMode();
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
     endEditSession();
@@ -699,6 +734,78 @@ void MainWindow::commitImage(const QImage &after, const QString &label)
     m_inspector->setDocumentSize(after.size());
     m_dirty = true;
     updateStatus();
+}
+
+// ============================ 标注模式 ============================
+
+void MainWindow::enterAnnotationMode()
+{
+    if (m_annotationMode || m_committed.isNull())
+        return;
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    endEditSession();
+    m_annotView->setImage(m_committed);
+    m_annotationMode = true;
+    m_stageStack->setCurrentWidget(m_annotView);
+    m_annotView->setFocus(Qt::OtherFocusReason);
+    m_statusLabel->setText(QStringLiteral("● 标注模式 · 选工具后在图片上绘制"));
+    updateStatus();
+}
+
+void MainWindow::finishAnnotationMode()
+{
+    if (!m_annotationMode)
+        return;
+    m_annotationMode = false;
+    m_annotView->commitPendingText();
+    const int count = m_annotView->objects().size();
+    if (count > 0) {
+        const QImage merged = m_annotView->mergedImage();
+        commitImage(merged, QStringLiteral("标注"));
+        m_annotView->resetBase(merged);
+        m_statusLabel->setText(QStringLiteral("已合并 %1 个标注 · 可随时撤销").arg(count));
+    } else {
+        m_annotView->resetBase(QImage());
+    }
+    m_stageStack->setCurrentWidget(m_canvas);
+    updateStatus();
+}
+
+void MainWindow::discardAnnotationMode()
+{
+    if (!m_annotationMode)
+        return;
+    m_annotationMode = false;
+    if (m_annotView)
+        m_annotView->resetBase(QImage());
+    if (m_stageStack)
+        m_stageStack->setCurrentWidget(m_canvas);
+}
+
+void MainWindow::bakeAnnotation()
+{
+    if (!m_annotationMode || !m_annotView)
+        return;
+    m_annotView->commitPendingText();
+    if (m_annotView->objects().isEmpty()) {
+        showToast(QStringLiteral("没有可合并的标注"));
+        return;
+    }
+    const int count = m_annotView->objects().size();
+    const QImage merged = m_annotView->mergedImage();
+    commitImage(merged, QStringLiteral("标注"));
+    m_annotationMode = false;
+    m_annotView->resetBase(merged);
+    m_stageStack->setCurrentWidget(m_canvas);
+    m_inspector->setSelectedTab(0);
+    if (auto *b = m_railGroup->button(0))
+        b->setChecked(true);
+    m_statusLabel->setText(QStringLiteral("已合并 %1 个标注 · 可按 Ctrl+Z 撤销").arg(count));
+    updateStatus();
+    showToast(QStringLiteral("已合并到图像，可按 Ctrl+Z 撤销"));
+    if (auto *ap = m_inspector->annotationPanel())
+        ap->refresh();
 }
 
 void MainWindow::pushUndo(const QImage &before, const QImage &after, const QString &label)
@@ -756,6 +863,7 @@ void MainWindow::pasteImage()
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
     endEditSession();
+    discardAnnotationMode();
     m_original = m_committed = m_current = img.convertToFormat(QImage::Format_ARGB32);
     m_currentPath.clear();
     m_dirty = true;
@@ -780,6 +888,7 @@ void MainWindow::pasteImage()
 void MainWindow::exportImage()
 {
     if (m_committed.isNull()) return;
+    if (m_annotationMode) finishAnnotationMode();
     ExportDialog dlg(ImageIO::defaultExportName(m_currentPath), m_current.hasAlphaChannel(), this);
     if (dlg.exec() != QDialog::Accepted) return;
     const auto opt = dlg.options();
@@ -838,6 +947,14 @@ void MainWindow::updateHeader()
 
 void MainWindow::updateStatus()
 {
+    if (m_annotationMode && m_annotView) {
+        m_undoBtn->setEnabled(m_annotView->canUndo());
+        m_redoBtn->setEnabled(m_annotView->canRedo());
+        m_historyLabel->setText(QStringLiteral("标注 %1 / 100").arg(m_annotView->historyCount()));
+        m_sizeLabel->setText(m_current.isNull() ? QStringLiteral("—")
+            : QStringLiteral("%1 × %2").arg(m_current.width()).arg(m_current.height()));
+        return;
+    }
     m_undoBtn->setEnabled(m_undo->canUndo());
     m_redoBtn->setEnabled(m_undo->canRedo());
     m_historyLabel->setText(QStringLiteral("历史 %1 / %2").arg(m_undo->count()).arg(m_undo->maxSteps()));
@@ -865,6 +982,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::keyPressEvent(QKeyEvent *event)
 {
+    if (m_annotationMode) {
+        QWidget::keyPressEvent(event);
+        return;
+    }
     if (event->key() == Qt::Key_Space && !event->isAutoRepeat() && !m_original.isNull()) {
         m_spaceCompare = true;
         m_canvas->setComparing(true);

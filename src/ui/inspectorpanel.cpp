@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "inspectorpanel.h"
+#include "annotationpanel.h"
 #include "theme.h"
 #include "icons.h"
 
@@ -288,7 +289,20 @@ InspectorPanel::InspectorPanel(QWidget *parent)
     buildFilterTab();
     buildCropTab();
     buildLocalTab();
+    buildAnnotationTab();
     connect(m_tabs, &QTabWidget::currentChanged, this, &InspectorPanel::tabChanged);
+}
+
+void InspectorPanel::buildAnnotationTab()
+{
+    m_annotPanel = new AnnotationPanel(this);
+    m_tabs->addTab(m_annotPanel, QStringLiteral("标注"));
+}
+
+void InspectorPanel::setAnnotationView(AnnotationView *view)
+{
+    if (m_annotPanel)
+        m_annotPanel->setView(view);
 }
 
 void InspectorPanel::buildAdjustTab()

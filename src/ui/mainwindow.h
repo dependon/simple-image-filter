@@ -18,6 +18,7 @@
 class CanvasWidget;
 class InspectorPanel;
 class UndoController;
+class AnnotationView;
 class QButtonGroup;
 class QLabel;
 class QStackedLayout;
@@ -60,9 +61,16 @@ private:
     void pasteImage();
     void exportImage();
     void toggleCompare(bool on);
+    void enterAnnotationMode();
+    void finishAnnotationMode();     // 退出标注：把未合并对象自动合并进图像（可撤销）
+    void discardAnnotationMode();    // 换图/粘贴/撤销主图时丢弃标注会话
+    void bakeAnnotation();           // 点「合并到图像」：提交并回到调整页
+    bool isAnnotationMode() const { return m_annotationMode; }
     Qt::Edges edgeAt(const QPoint &pos) const;
 
     CanvasWidget *m_canvas = nullptr;
+    AnnotationView *m_annotView = nullptr;
+    bool m_annotationMode = false;
     QWidget *m_emptyWidget = nullptr;
     QStackedLayout *m_stageStack = nullptr;
     InspectorPanel *m_inspector = nullptr;

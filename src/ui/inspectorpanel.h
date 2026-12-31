@@ -22,6 +22,8 @@ class QPushButton;
 class QSpinBox;
 class QTabWidget;
 class QScrollArea;
+class AnnotationPanel;
+class AnnotationView;
 
 class InspectorPanel : public QWidget
 {
@@ -37,6 +39,10 @@ public:
     int selectedTab() const;
     void setSelectedTab(int index);
     bool eventFilter(QObject *obj, QEvent *event) override;
+
+    // 标注页：控件由 MainWindow 创建的 AnnotationView 驱动
+    AnnotationPanel *annotationPanel() const { return m_annotPanel; }
+    void setAnnotationView(AnnotationView *view);
 
     double cropAspectRatio() const { return m_cropRatio; }
 
@@ -66,6 +72,7 @@ private:
     void buildFilterTab();
     void buildCropTab();
     void buildLocalTab();
+    void buildAnnotationTab();
     void updateParamLabel(Param &param, int value);
     void refreshFilterThumbnails();
     void refreshFilterSelection();
@@ -98,6 +105,7 @@ private:
     QPushButton *m_applyResize = nullptr;
     QLabel *m_resizeInfo = nullptr;
     QSize m_docSize;
+    AnnotationPanel *m_annotPanel = nullptr;
     bool m_sizeUpdating = false;
 };
 

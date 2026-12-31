@@ -62,6 +62,7 @@ SOURCES += \
     core/filterpipeline.cpp \
     core/filterlibrary.cpp \
     core/localedit.cpp \
+    core/annotation.cpp \
     core/cropgeometry.cpp \
     core/imageio.cpp \
     ui/theme.cpp \
@@ -72,6 +73,8 @@ SOURCES += \
     ui/cropview.cpp \
     ui/localviews.cpp \
     ui/localdialogs.cpp \
+    ui/annotationview.cpp \
+    ui/annotationpanel.cpp \
     ui/mainwindow.cpp \
 
 HEADERS += \
@@ -82,6 +85,7 @@ HEADERS += \
     core/filterpipeline.h \
     core/filterlibrary.h \
     core/localedit.h \
+    core/annotation.h \
     core/cropgeometry.h \
     core/imageio.h \
     ui/theme.h \
@@ -92,6 +96,8 @@ HEADERS += \
     ui/cropview.h \
     ui/localviews.h \
     ui/localdialogs.h \
+    ui/annotationview.h \
+    ui/annotationpanel.h \
     ui/mainwindow.h \
 
 # 在 qmake 阶段生成 .qm（所有平台），满足安装与便携包需要

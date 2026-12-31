@@ -171,7 +171,7 @@ void TestInspectorAndDialogs::inspectorStatesAndSignals()
     InspectorPanel p;
     auto *tabs = p.findChild<QTabWidget *>();
     QVERIFY(tabs);
-    QCOMPARE(tabs->count(), 4);
+    QCOMPARE(tabs->count(), 5);
     p.setEnabledEditing(false);
     for (int i = 0; i < tabs->count(); ++i) {
         QVERIFY(!tabs->isTabEnabled(i));
@@ -292,7 +292,12 @@ void TestInspectorAndDialogs::iconsRenderFullSize()
         QStringLiteral("undo"), QStringLiteral("redo"), QStringLiteral("compare"),
         QStringLiteral("close"), QStringLiteral("min"), QStringLiteral("max"),
         QStringLiteral("adjust"), QStringLiteral("open"), QStringLiteral("filter"),
-        QStringLiteral("crop"), QStringLiteral("export"), QStringLiteral("help")
+        QStringLiteral("crop"), QStringLiteral("export"), QStringLiteral("help"),
+        QStringLiteral("annotate"),
+        QStringLiteral("tool_select"), QStringLiteral("tool_brush"), QStringLiteral("tool_highlight"),
+        QStringLiteral("tool_eraser"), QStringLiteral("tool_line"), QStringLiteral("tool_arrow"),
+        QStringLiteral("tool_rect"), QStringLiteral("tool_roundrect"), QStringLiteral("tool_ellipse"),
+        QStringLiteral("tool_text")
     };
     for (const QString &name : names) {
         const QPixmap pm = ui::icon(name, Qt::white).pixmap(24, 24);

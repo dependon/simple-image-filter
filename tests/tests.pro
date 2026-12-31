@@ -24,6 +24,7 @@ SOURCES += \
     ../src/core/filterpipeline.cpp \
     ../src/core/filterlibrary.cpp \
     ../src/core/localedit.cpp \
+    ../src/core/annotation.cpp \
     ../src/core/cropgeometry.cpp \
     ../src/core/imageio.cpp \
     ../src/ui/theme.cpp \
@@ -34,12 +35,16 @@ SOURCES += \
     ../src/ui/cropview.cpp \
     ../src/ui/localviews.cpp \
     ../src/ui/localdialogs.cpp \
+    ../src/ui/annotationview.cpp \
+    ../src/ui/annotationpanel.cpp \
     ../src/ui/mainwindow.cpp \
     tests.cpp \
     test_undocontroller.cpp \
     test_filterpipeline.cpp \
     test_localedit.cpp \
     test_localdialogs.cpp \
+    test_annotation.cpp \
+    test_annotationui.cpp \
     test_shortcuts.cpp \
     test_cropgeometry.cpp \
     test_imageio.cpp \
@@ -54,6 +59,7 @@ HEADERS += \
     ../src/core/filterpipeline.h \
     ../src/core/filterlibrary.h \
     ../src/core/localedit.h \
+    ../src/core/annotation.h \
     ../src/core/cropgeometry.h \
     ../src/core/imageio.h \
     ../src/ui/theme.h \
@@ -64,5 +70,7 @@ HEADERS += \
     ../src/ui/cropview.h \
     ../src/ui/localviews.h \
     ../src/ui/localdialogs.h \
+    ../src/ui/annotationview.h \
+    ../src/ui/annotationpanel.h \
     ../src/ui/mainwindow.h \
     testhelpers.h

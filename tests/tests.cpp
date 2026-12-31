@@ -12,6 +12,8 @@ extern QObject *g_tUndo;
 extern QObject *g_tFilter;
 extern QObject *g_tLocalEdit;
 extern QObject *g_tLocalDialogs;
+extern QObject *g_tAnnotation;
+extern QObject *g_tAnnotationUi;
 extern QObject *g_tShortcuts;
 extern QObject *g_tCropGeom;
 extern QObject *g_tImageIO;
@@ -34,6 +36,8 @@ int main(int argc, char *argv[])
     RUN_SUITE(g_tFilter);
     RUN_SUITE(g_tLocalEdit);
     RUN_SUITE(g_tLocalDialogs);
+    RUN_SUITE(g_tAnnotation);
+    RUN_SUITE(g_tAnnotationUi);
     RUN_SUITE(g_tShortcuts);
     RUN_SUITE(g_tCropGeom);
     RUN_SUITE(g_tImageIO);
