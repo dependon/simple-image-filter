@@ -547,7 +547,7 @@ void AnnotationPanel::refresh()
     if (objs.isEmpty())
         m_list->setFixedHeight(68);
     else
-        m_list->setFixedHeight(std::max(76, std::min(150, 30 * objs.size() + 12)));
+        m_list->setFixedHeight(std::max(76, std::min(150, 30 * static_cast<int>(objs.size()) + 12)));
     m_refreshing = false;
 }
 

@@ -139,7 +139,7 @@ QSizeF measureText(const Object &obj)
     double w = 0.0;
     for (const QString &line : lines)
         w = std::max(w, fm.horizontalAdvance(line));
-    const int n = std::max(1, lines.size());
+    const int n = std::max(1, static_cast<int>(lines.size()));
     const double h = fm.ascent() + (n - 1) * fm.lineSpacing() + fm.descent();
     return QSizeF(w, h);
 }

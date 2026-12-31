@@ -594,7 +594,7 @@ void AnnotationView::adjustTextEditorSize()
     int maxW = 60;
     for (const QString &ln : lines)
         maxW = std::max(maxW, fm.horizontalAdvance(ln));
-    const int count = std::max(1, lines.size());
+    const int count = std::max(1, static_cast<int>(lines.size()));
     const int w = std::min(460, std::max(84, maxW + 30));
     const int h = std::max(fm.height() + 8, count * fm.lineSpacing() + 10);
     m_textEdit->resize(w, h);
