@@ -8,6 +8,7 @@
 #include <QRunnable>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace {
@@ -17,39 +18,104 @@ inline int clamp255(int v)
     return v < 0 ? 0 : (v > 255 ? 255 : v);
 }
 
+inline double clamp01(double v)
+{
+    return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+}
+
+inline double srgbToLinear(double c)
+{
+    return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+}
+
+inline double linearToSrgb(double c)
+{
+    c = clamp01(c);
+    return c <= 0.0031308 ? c * 12.92 : 1.055 * std::pow(c, 1.0 / 2.4) - 0.055;
+}
+
+// 基础调整：白平衡/曝光在线性光空间做（更接近相机成像），对比度在感知空间绕中灰缩放，
+// 饱和度按 Rec.709 亮度混合，透明度只缩放 alpha。全部参数为默认值时严格返回原图。
 QImage applyAdjustments(const QImage &src, const FilterSpec &spec)
 {
     if (src.isNull())
         return src;
+    const int brightness = std::max(-100, std::min(100, spec.brightness));
+    const int contrast = std::max(-100, std::min(100, spec.contrast));
+    const int saturation = std::max(-100, std::min(100, spec.saturation));
+    const int temperature = std::max(-100, std::min(100, spec.temperature));
+    const int opacity = std::max(0, std::min(100, spec.opacity));
+    if (brightness == 0 && contrast == 0 && saturation == 0 && temperature == 0 && opacity == 100)
+        return src;
+
     QImage img = src.convertToFormat(QImage::Format_ARGB32);
+
+    // 1) 线性光阶段：色温增益 + 曝光，按通道预计算 256 级 LUT
+    const bool toneStage = (brightness != 0 || temperature != 0);
+    std::array<std::array<float, 256>, 3> toneLut{};
+    if (toneStage) {
+        const double t = temperature / 100.0;
+        double rGain = 1.0 + 0.35 * t;
+        double gGain = 1.0 + 0.03 * t; // 轻微偏绿，暖光更自然
+        double bGain = 1.0 - 0.35 * t;
+        // 按 Rec.709 亮度归一化白平衡增益，避免调色温同时明显改变整体明暗
+        const double lumaGain = 0.2126 * rGain + 0.7152 * gGain + 0.0722 * bGain;
+        if (lumaGain > 1e-6) {
+            rGain /= lumaGain;
+            gGain /= lumaGain;
+            bGain /= lumaGain;
+        }
+        // 亮度滑块按曝光档位：±100 对应约 ±0.9 EV，过渡更自然
+        const double exposure = std::pow(2.0, brightness / 100.0 * 0.9);
+        const double gains[3] = {rGain * exposure, gGain * exposure, bGain * exposure};
+        for (int ch = 0; ch < 3; ++ch) {
+            for (int v = 0; v < 256; ++v) {
+                const double lin = srgbToLinear(v / 255.0) * gains[ch];
+                toneLut[ch][v] = static_cast<float>(linearToSrgb(lin) * 255.0);
+            }
+        }
+    } else {
+        for (int ch = 0; ch < 3; ++ch)
+            for (int v = 0; v < 256; ++v)
+                toneLut[ch][v] = static_cast<float>(v);
+    }
+
+    // 2) 感知空间阶段：对比度绕中灰缩放、按 Rec.709 亮度混合饱和度
+    const double contrastSlope = contrast == 0 ? 1.0
+        : (contrast > 0 ? 1.0 + 0.85 * contrast / 100.0 : 1.0 + 0.9 * contrast / 100.0);
+    const double satFactor = 1.0 + saturation / 100.0;
+    const double pivot = 127.5;
+    const double alphaScale = opacity / 100.0;
+
     const int w = img.width();
     const int h = img.height();
-    const double bright = spec.brightness * 2.2;
-    const double contrast = 1.0 + spec.contrast / 100.0;
-    const double sat = 1.0 + spec.saturation / 100.0;
-    const double temp = spec.temperature * 0.85;
-    const double alphaScale = std::max(0, std::min(100, spec.opacity)) / 100.0;
-
     for (int y = 0; y < h; ++y) {
         QRgb *line = reinterpret_cast<QRgb *>(img.scanLine(y));
         for (int x = 0; x < w; ++x) {
             const QRgb p = line[x];
-            int r = qRed(p), g = qGreen(p), b = qBlue(p);
-            const int a = qAlpha(p);
+            double r = toneLut[0][qRed(p)];
+            double g = toneLut[1][qGreen(p)];
+            double b = toneLut[2][qBlue(p)];
 
-            // 亮度 + 对比度 + 色温
-            r = static_cast<int>((r + bright - 128) * contrast + 128 + temp);
-            g = static_cast<int>((g + bright - 128) * contrast + 128 + temp * 0.15);
-            b = static_cast<int>((b + bright - 128) * contrast + 128 - temp);
+            if (contrast != 0) {
+                r = std::max(0.0, std::min(255.0, pivot + (r - pivot) * contrastSlope));
+                g = std::max(0.0, std::min(255.0, pivot + (g - pivot) * contrastSlope));
+                b = std::max(0.0, std::min(255.0, pivot + (b - pivot) * contrastSlope));
+            }
+            if (saturation != 0) {
+                const double luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                r = luma + (r - luma) * satFactor;
+                g = luma + (g - luma) * satFactor;
+                b = luma + (b - luma) * satFactor;
+            }
 
-            // 饱和度（按亮度加权，避免改变明暗）
-            const double luma = 0.299 * r + 0.587 * g + 0.114 * b;
-            r = static_cast<int>(luma + (r - luma) * sat);
-            g = static_cast<int>(luma + (g - luma) * sat);
-            b = static_cast<int>(luma + (b - luma) * sat);
-
-            line[x] = qRgba(clamp255(r), clamp255(g),
-                            clamp255(b), clamp255(static_cast<int>(a * alphaScale)));
+            int a = qAlpha(p);
+            if (opacity != 100)
+                a = static_cast<int>(std::lround(a * alphaScale));
+            line[x] = qRgba(clamp255(static_cast<int>(std::lround(r))),
+                            clamp255(static_cast<int>(std::lround(g))),
+                            clamp255(static_cast<int>(std::lround(b))),
+                            clamp255(a));
         }
     }
     return img;
@@ -180,12 +246,15 @@ QImage FilterPipeline::applySync(const QImage &base, const FilterSpec &spec)
 {
     if (base.isNull())
         return base;
+    if (isNeutral(spec))
+        return base;
+
+    QImage work = base;
     const bool hasAdjust = spec.brightness != 0 || spec.contrast != 0 ||
                            spec.saturation != 0 || spec.temperature != 0 ||
                            spec.opacity != 100;
     const bool hasPreset = spec.kind != FilterKind::None;
 
-    QImage work = base;
     if (hasAdjust)
         work = applyAdjustments(work, spec);
     if (hasPreset) {
@@ -193,6 +262,14 @@ QImage FilterPipeline::applySync(const QImage &base, const FilterSpec &spec)
         work = blend(work, filtered, spec.strength);
     }
     return work;
+}
+
+bool FilterPipeline::isNeutral(const FilterSpec &spec)
+{
+    return spec.kind == FilterKind::None &&
+           spec.brightness == 0 && spec.contrast == 0 &&
+           spec.saturation == 0 && spec.temperature == 0 &&
+           spec.opacity == 100;
 }
 
 QString FilterPipeline::filterName(FilterKind kind)

@@ -12,6 +12,8 @@
 #include <QApplication>
 #include <QLabel>
 #include <QPushButton>
+#include <QSlider>
+#include <QSpinBox>
 #include <QToolButton>
 #include <QTemporaryDir>
 #include <QFile>
@@ -23,6 +25,8 @@ class TestMainWindowFlow : public QObject
 private slots:
     void emptyState();
     void openEditUndoAndExport();
+    void adjustmentsRoundTrip();
+    void inlineResizeApplies();
     void helpShortcut();
     void railSyncsTabs();
 };
@@ -90,6 +94,95 @@ void TestMainWindowFlow::openEditUndoAndExport()
     QCOMPARE(w.findChild<CanvasWidget *>()->image(), TestHelpers::makeImage(80, 60));
 }
 
+void TestMainWindowFlow::adjustmentsRoundTrip()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QImage original = TestHelpers::makeImage(80, 60);
+    const QString src = TestHelpers::writePng(dir.filePath(QStringLiteral("colors.png")), original);
+    QVERIFY(!src.isEmpty());
+
+    MainWindow w;
+    w.resize(1280, 800);
+    w.show();
+    w.openImage(src);
+    auto *canvas = w.findChild<CanvasWidget *>();
+    auto *inspector = w.findChild<InspectorPanel *>();
+    QVERIFY(canvas && inspector);
+    QCOMPARE(canvas->image(), original);
+
+    struct Case { const char *obj; int value; int reset; };
+    const Case cases[] = {
+        {"paramSlider0", 40, 0},   // 亮度
+        {"paramSlider1", 40, 0},   // 对比度
+        {"paramSlider2", 40, 0},   // 饱和度
+        {"paramSlider3", 50, 0},   // 色温
+        {"paramSlider4", 40, 100}, // 透明度
+    };
+    for (const Case &c : cases) {
+        auto *slider = inspector->findChild<QSlider *>(QString::fromLatin1(c.obj));
+        QVERIFY2(slider, c.obj);
+        slider->setValue(c.value);
+        emit slider->sliderReleased();
+        QTRY_VERIFY2(canvas->image() != original, c.obj);
+
+        // 拖回默认值：必须逐像素恢复原始图像（不叠加、不损失透明度）
+        slider->setValue(c.reset);
+        emit slider->sliderReleased();
+        QVERIFY2(canvas->image() == original, c.obj);
+    }
+
+    // 同时改动多个参数再整体复位，也应精确还原
+    auto *bright = inspector->findChild<QSlider *>(QStringLiteral("paramSlider0"));
+    auto *contrast = inspector->findChild<QSlider *>(QStringLiteral("paramSlider1"));
+    auto *opacity = inspector->findChild<QSlider *>(QStringLiteral("paramSlider4"));
+    bright->setValue(25);
+    contrast->setValue(30);
+    opacity->setValue(60);
+    emit bright->sliderReleased();
+    QTRY_VERIFY(canvas->image() != original);
+    const QImage combined = canvas->image();
+    bright->setValue(0);
+    contrast->setValue(0);
+    opacity->setValue(100);
+    emit bright->sliderReleased();
+    QCOMPARE(canvas->image(), original);
+    QVERIFY(combined != original);
+}
+
+void TestMainWindowFlow::inlineResizeApplies()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QImage original = TestHelpers::makeImage(60, 40);
+    const QString src = TestHelpers::writePng(dir.filePath(QStringLiteral("size.png")), original);
+    MainWindow w;
+    w.resize(1280, 800);
+    w.show();
+    w.openImage(src);
+    auto *canvas = w.findChild<CanvasWidget *>();
+    auto *inspector = w.findChild<InspectorPanel *>();
+    QVERIFY(canvas && inspector);
+
+    auto *rw = inspector->findChild<QSpinBox *>(QStringLiteral("resizeWidth"));
+    auto *rh = inspector->findChild<QSpinBox *>(QStringLiteral("resizeHeight"));
+    auto *apply = inspector->findChild<QPushButton *>(QStringLiteral("applyResizeButton"));
+    QVERIFY(rw && rh && apply);
+    QCOMPARE(rw->value(), 60);
+    QCOMPARE(rh->value(), 40);
+    rw->setValue(30);
+    QCOMPARE(rh->value(), 20); // 默认锁定宽高比 3:2
+    apply->click();
+    QCOMPARE(canvas->image().size(), QSize(30, 20));
+    QCOMPARE(rh->value(), 20);
+
+    // 通过撤销按钮恢复原尺寸（避免焦点在 QSpinBox 时 Ctrl+Z 被文本框自身撤销占用）
+    auto *undoBtn = w.findChild<QToolButton *>(QStringLiteral("undoButton"));
+    QVERIFY(undoBtn);
+    undoBtn->click();
+    QCOMPARE(canvas->image().size(), QSize(60, 40));
+}
+
 void TestMainWindowFlow::helpShortcut()
 {
     MainWindow w;
@@ -129,7 +222,12 @@ void TestMainWindowFlow::railSyncsTabs()
     }
     QCOMPARE(inspector->selectedTab(), 2);
     bool crumbOk = false;
-    for (auto *l : w.findChildren<QLabel *>())
-        if (l->text().contains(QStringLiteral("裁剪"))) crumbOk = true;
+    for (auto *l : w.findChildren<QLabel *>()) {
+        const QString text = l->text();
+        if (text.contains(QStringLiteral("工作台")) && text.contains(QStringLiteral("裁剪"))) {
+            crumbOk = true;
+            QVERIFY2(!text.contains(QChar(0x00E5)), qPrintable(text)); // UTF-8 被当作 Latin-1 的乱码
+        }
+    }
     QVERIFY(crumbOk);
 }

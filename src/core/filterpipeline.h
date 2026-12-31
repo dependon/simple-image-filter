@@ -59,6 +59,7 @@ public:
     // 同步计算小图，供属性面板生成滤镜缩略图
     static QImage applySync(const QImage &base, const FilterSpec &spec);
     static QString filterName(FilterKind kind);
+    static bool isNeutral(const FilterSpec &spec);
 
 signals:
     void resultReady(int taskId, const QImage &image);

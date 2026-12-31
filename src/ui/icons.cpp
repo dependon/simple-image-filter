@@ -22,56 +22,73 @@ QPainterPath parsePath(const QString &d)
     static const QRegularExpression tokenizer(QStringLiteral("[MmLlHhVvCcQqZz]|-?(?:\\d+\\.?\\d*|\\.\\d+)"));
     QPainterPath path;
     QPointF cur, start;
-    QChar cmd; // 默认 QChar() 为 null
+    QChar cmd;
     QVector<qreal> nums;
     int i = 0;
 
-    auto nextNum = [&]() -> qreal {
-        return i < nums.size() ? nums[i++] : 0.0;
-    };
-
-    auto handle = [&](QChar c) {
+    auto consume = [&](QChar c) {
         const bool rel = c.isLower();
-        const QChar upper = c.toUpper();
-        QPointF delta = cur;
-        if (upper == QLatin1Char('M')) {
-            const qreal x = nextNum(), y = nextNum();
-            QPointF p(x, y);
-            if (rel) p += cur;
-            path.moveTo(p);
-            start = p;
-            cur = p;
-            // M 后紧跟的数字视为隐式 L
-            cmd = rel ? QLatin1Char('l') : QLatin1Char('L');
-        } else if (upper == QLatin1Char('L')) {
-            const qreal x = nextNum(), y = nextNum();
-            QPointF p(x, y);
-            if (rel) p += cur;
-            path.lineTo(p);
-            cur = p;
-        } else if (upper == QLatin1Char('H')) {
-            const qreal x = nextNum();
-            cur.setX(rel ? cur.x() + x : x);
-            path.lineTo(cur);
-        } else if (upper == QLatin1Char('V')) {
-            const qreal y = nextNum();
-            cur.setY(rel ? cur.y() + y : y);
-            path.lineTo(cur);
-        } else if (upper == QLatin1Char('C')) {
-            QPointF c1(nextNum(), nextNum()), c2(nextNum(), nextNum()), p(nextNum(), nextNum());
-            if (rel) { c1 += cur; c2 += cur; p += cur; }
-            path.cubicTo(c1, c2, p);
-            cur = p;
-        } else if (upper == QLatin1Char('Q')) {
-            QPointF c1(nextNum(), nextNum()), p(nextNum(), nextNum());
-            if (rel) { c1 += cur; p += cur; }
-            path.quadTo(c1, p);
-            cur = p;
-        } else if (upper == QLatin1Char('Z')) {
+        const QChar up = c.toUpper();
+        auto take = [&]() { return nums[i++]; };
+        auto point = [&](bool relative) {
+            const qreal px = take();
+            const qreal py = take();
+            const QPointF p(px, py);
+            return relative ? p + cur : p;
+        };
+
+        if (up == QLatin1Char('Z')) {
             path.closeSubpath();
             cur = start;
+            return;
         }
-        Q_UNUSED(delta)
+        if (up == QLatin1Char('M')) {
+            bool first = true;
+            while (i + 2 <= nums.size()) {
+                const QPointF p = point(rel);
+                if (first) {
+                    path.moveTo(p);
+                    start = cur = p;
+                    first = false;
+                } else {
+                    path.lineTo(p);
+                    cur = p;
+                }
+            }
+        } else if (up == QLatin1Char('L')) {
+            while (i + 2 <= nums.size()) {
+                const QPointF p = point(rel);
+                path.lineTo(p);
+                cur = p;
+            }
+        } else if (up == QLatin1Char('H')) {
+            while (i < nums.size()) {
+                const qreal x = take();
+                cur.setX(rel ? cur.x() + x : x);
+                path.lineTo(cur);
+            }
+        } else if (up == QLatin1Char('V')) {
+            while (i < nums.size()) {
+                const qreal y = take();
+                cur.setY(rel ? cur.y() + y : y);
+                path.lineTo(cur);
+            }
+        } else if (up == QLatin1Char('C')) {
+            while (i + 6 <= nums.size()) {
+                const QPointF c1 = point(rel);
+                const QPointF c2 = point(rel);
+                const QPointF p = point(rel);
+                path.cubicTo(c1, c2, p);
+                cur = p;
+            }
+        } else if (up == QLatin1Char('Q')) {
+            while (i + 4 <= nums.size()) {
+                const QPointF c1 = point(rel);
+                const QPointF p = point(rel);
+                path.quadTo(c1, p);
+                cur = p;
+            }
+        }
     };
 
     auto it = tokenizer.globalMatch(d);
@@ -79,20 +96,21 @@ QPainterPath parsePath(const QString &d)
         const QString tok = it.next().captured();
         const QChar first = tok.at(0);
         if (first.isLetter()) {
-            if (!cmd.isNull() && cmd != QLatin1Char('Z') && cmd != QLatin1Char('z'))
-                handle(cmd);
+            if (!cmd.isNull())
+                consume(cmd);
             nums.clear();
+            i = 0; // 重置数字游标，否则后续命令会读到越界默认值 0
             cmd = first;
             if (cmd == QLatin1Char('Z') || cmd == QLatin1Char('z')) {
-                handle(cmd);
+                consume(cmd);
                 cmd = QChar();
             }
         } else {
             nums.append(tok.toDouble());
         }
     }
-    if (!cmd.isNull() && cmd != QLatin1Char('Z') && cmd != QLatin1Char('z'))
-        handle(cmd);
+    if (!cmd.isNull())
+        consume(cmd);
     return path;
 }
 
@@ -111,11 +129,15 @@ QVector<Shape> parseShapes(const QString &body, const QColor &color)
     static const QRegularExpression circleRe(
         QStringLiteral("<circle\\s+cx='([^']*)'\\s+cy='([^']*)'\\s+r='([^']*)'([^>]*)>"));
 
+    auto isFilled = [](const QString &attrs) {
+        return attrs.contains(QStringLiteral("fill='")) && !attrs.contains(QStringLiteral("fill='none'"));
+    };
+
     for (auto it = pathRe.globalMatch(body); it.hasNext();) {
         const auto m = it.next();
         Shape s;
         s.path = parsePath(m.captured(1));
-        s.filled = m.captured(2).contains(QStringLiteral("fill='%1'"));
+        s.filled = isFilled(m.captured(2));
         shapes.append(s);
     }
     for (auto it = rectRe.globalMatch(body); it.hasNext();) {
@@ -130,7 +152,7 @@ QVector<Shape> parseShapes(const QString &body, const QColor &color)
                              m.captured(3).toDouble(), m.captured(4).toDouble()));
         Shape s;
         s.path = p;
-        s.filled = m.captured(5).contains(QStringLiteral("fill='%1'"));
+        s.filled = isFilled(m.captured(5));
         shapes.append(s);
     }
     for (auto it = circleRe.globalMatch(body); it.hasNext();) {
@@ -138,7 +160,7 @@ QVector<Shape> parseShapes(const QString &body, const QColor &color)
         const qreal cx = m.captured(1).toDouble(), cy = m.captured(2).toDouble(), r = m.captured(3).toDouble();
         Shape s;
         s.path.addEllipse(QRectF(cx - r, cy - r, 2 * r, 2 * r));
-        s.filled = m.captured(4).contains(QStringLiteral("fill='%1'"));
+        s.filled = isFilled(m.captured(4));
         shapes.append(s);
     }
     Q_UNUSED(color)
@@ -162,8 +184,8 @@ QString svgData(const QString &name, const QColor &color)
          QStringLiteral("<path d='M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4'/><rect x='7' y='7' width='10' height='10'/>")},
         {QStringLiteral("export"),
          QStringLiteral("<path d='M12 4v12M8 12l4 4 4-4'/><path d='M4 17v3h16v-3'/>")},
-        {QStringLiteral("undo"),   QStringLiteral("<path d='M9 7L4 12l5 5'/><path d='M4 12h10a5 5 0 010 10h-2'/>")},
-        {QStringLiteral("redo"),   QStringLiteral("<path d='M15 7l5 5-5 5'/><path d='M20 12H10a5 5 0 000 10h2'/>")},
+        {QStringLiteral("undo"),   QStringLiteral("<path d='M9 7L4 12l5 5'/><path d='M4 12h9c3.9 0 7 3.1 7 7'/>")},
+        {QStringLiteral("redo"),   QStringLiteral("<path d='M15 7l5 5-5 5'/><path d='M20 12h-9c-3.9 0-7 3.1-7 7'/>")},
         {QStringLiteral("compare"),QStringLiteral("<rect x='3' y='4' width='18' height='16' rx='2'/><path d='M12 4v16'/><path d='M8 10l-2 2 2 2M16 10l2 2-2 2'/>")},
         {QStringLiteral("help"),   QStringLiteral("<circle cx='12' cy='12' r='9'/><path d='M9.5 9C9.5 7.5 11 7 12 7C13.5 7 14.5 8 14.5 9C14.5 11 12 11 12 13'/><circle cx='12' cy='17' r='0.9' fill='%1'/>")},
         {QStringLiteral("minus"),  QStringLiteral("<path d='M5 12h14'/>")},
@@ -191,29 +213,35 @@ QString svgData(const QString &name, const QColor &color)
 
 QIcon icon(const QString &name, const QColor &color)
 {
-    const qreal dpr = 2.0;
-    QPixmap pix(static_cast<int>(24 * dpr), static_cast<int>(24 * dpr));
-    pix.fill(Qt::transparent);
-    QPainter p(&pix);
-    p.setRenderHint(QPainter::Antialiasing, true);
-    p.scale(dpr, dpr);
-    QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-    p.setPen(pen);
+    // 按常用尺寸分别超采样绘制（2x 绘制后缩小），避免依赖 devicePixelRatio 的 QIcon 尺寸歧义，
+    // 在 1x / 2x 屏幕上都能得到清晰、大小正确的线性图标。
+    QIcon result;
+    const int sizes[] = {16, 18, 20, 22, 24, 32, 48};
     const QString body = svgData(name, color);
-    for (const Shape &s : parseShapes(body, color)) {
-        if (s.filled) {
-            p.setPen(Qt::NoPen);
-            p.setBrush(color);
-            p.drawPath(s.path);
-            p.setBrush(Qt::NoBrush);
-            p.setPen(pen);
-        } else {
-            p.drawPath(s.path);
+    for (int sz : sizes) {
+        const qreal scale = 2.0 * sz / 24.0;
+        QPixmap hi(sz * 2, sz * 2);
+        hi.fill(Qt::transparent);
+        QPainter p(&hi);
+        p.setRenderHint(QPainter::Antialiasing, true);
+        p.scale(scale, scale);
+        QPen pen(color, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
+        p.setPen(pen);
+        for (const Shape &s : parseShapes(body, color)) {
+            if (s.filled) {
+                p.setPen(Qt::NoPen);
+                p.setBrush(color);
+                p.drawPath(s.path);
+                p.setBrush(Qt::NoBrush);
+                p.setPen(pen);
+            } else {
+                p.drawPath(s.path);
+            }
         }
+        p.end();
+        result.addPixmap(hi.scaled(sz, sz, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
-    p.end();
-    pix.setDevicePixelRatio(dpr);
-    return QIcon(pix);
+    return result;
 }
 
 } // namespace ui

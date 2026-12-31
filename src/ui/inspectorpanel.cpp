@@ -7,16 +7,21 @@
 #include "icons.h"
 
 #include <QButtonGroup>
-#include <QCheckBox>
 #include <QComboBox>
 #include <QEvent>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QHash>
 #include <QLabel>
+#include <QLinearGradient>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPixmap>
 #include <QPushButton>
+#include <QRadialGradient>
 #include <QScrollArea>
 #include <QSlider>
+#include <QSpinBox>
 #include <QTabWidget>
 #include <QVBoxLayout>
 
@@ -28,12 +33,13 @@ QPushButton *chipButton(const QString &text, QWidget *parent, bool checkable = f
 {
     auto *b = new QPushButton(text, parent);
     b->setCheckable(checkable);
-    b->setObjectName(QStringLiteral("chip"));
+    b->setProperty("chip", true);
+    b->setCursor(Qt::PointingHandCursor);
     b->setStyleSheet(QStringLiteral(
-        "QPushButton#chip { background: #272B33; color: #A6AEBC; border: 1px solid #353B46;"
+        "QPushButton[chip='true'] { background: #272B33; color: #A6AEBC; border: 1px solid #353B46;"
         "border-radius: 14px; padding: 4px 11px; min-height: 24px; font-size: 11px; }"
-        "QPushButton#chip:hover { background: #313640; color: #EEF0F4; }"
-        "QPushButton#chip:checked { background: #2A3D5C; border: 1px solid #4C8DF6; color: #9DC0FF; }"));
+        "QPushButton[chip='true']:hover { background: #313640; color: #EEF0F4; }"
+        "QPushButton[chip='true']:checked { background: #2A3D5C; border: 1px solid #4C8DF6; color: #9DC0FF; }"));
     return b;
 }
 
@@ -48,7 +54,128 @@ QPushButton *primaryButton(const QString &text, QWidget *parent)
 {
     auto *b = new QPushButton(text, parent);
     b->setProperty("primary", true);
+    b->setCursor(Qt::PointingHandCursor);
     return b;
+}
+
+// 滤镜缩略图统一使用的示例风光图：不依赖用户打开的图片，保证预设网格始终清晰好看。
+QImage makePresetScene()
+{
+    QImage img(320, 216, QImage::Format_ARGB32);
+    img.fill(QColor(QStringLiteral("#1E3557")));
+    QPainter p(&img);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setPen(Qt::NoPen);
+
+    QLinearGradient sky(0, 0, 0, 165);
+    sky.setColorAt(0.0, QColor(QStringLiteral("#1E3557")));
+    sky.setColorAt(0.42, QColor(QStringLiteral("#4E7CB0")));
+    sky.setColorAt(0.72, QColor(QStringLiteral("#E8A07A")));
+    sky.setColorAt(1.0, QColor(QStringLiteral("#F7D3A8")));
+    p.fillRect(0, 0, 320, 165, sky);
+
+    QRadialGradient glow(QPointF(232, 116), 78);
+    glow.setColorAt(0.0, QColor(255, 238, 196, 255));
+    glow.setColorAt(0.32, QColor(255, 201, 132, 150));
+    glow.setColorAt(1.0, QColor(255, 180, 110, 0));
+    p.setBrush(glow);
+    p.drawEllipse(QPointF(232, 116), 78, 78);
+    p.setBrush(QColor(QStringLiteral("#FFEBBE")));
+    p.drawEllipse(QPointF(232, 116), 19, 19);
+
+    QPainterPath farRange;
+    farRange.moveTo(0, 150);
+    farRange.lineTo(58, 96);
+    farRange.lineTo(112, 134);
+    farRange.lineTo(170, 80);
+    farRange.lineTo(232, 138);
+    farRange.lineTo(288, 102);
+    farRange.lineTo(320, 128);
+    farRange.lineTo(320, 172);
+    farRange.lineTo(0, 172);
+    farRange.closeSubpath();
+    p.setBrush(QColor(72, 99, 132, 215));
+    p.drawPath(farRange);
+
+    QPainterPath midHills;
+    midHills.moveTo(0, 172);
+    midHills.cubicTo(58, 138, 108, 160, 162, 148);
+    midHills.cubicTo(212, 137, 252, 162, 320, 144);
+    midHills.lineTo(320, 184);
+    midHills.lineTo(0, 184);
+    midHills.closeSubpath();
+    p.setBrush(QColor(QStringLiteral("#2E4763")));
+    p.drawPath(midHills);
+
+    QLinearGradient lake(0, 166, 0, 216);
+    lake.setColorAt(0.0, QColor(QStringLiteral("#3D6188")));
+    lake.setColorAt(1.0, QColor(QStringLiteral("#1E3247")));
+    p.fillRect(0, 166, 320, 50, lake);
+
+    p.setBrush(QColor(255, 214, 160, 110));
+    p.drawRoundedRect(QRectF(210, 174, 46, 5), 2.5, 2.5);
+    p.setBrush(QColor(255, 214, 160, 75));
+    p.drawRoundedRect(QRectF(218, 186, 30, 4), 2.0, 2.0);
+
+    QPainterPath foreground;
+    foreground.moveTo(0, 216);
+    foreground.lineTo(0, 190);
+    foreground.cubicTo(48, 170, 110, 198, 170, 188);
+    foreground.cubicTo(230, 178, 282, 198, 320, 184);
+    foreground.lineTo(320, 216);
+    foreground.closeSubpath();
+    p.setBrush(QColor(QStringLiteral("#111E2C")));
+    p.drawPath(foreground);
+
+    // 少量暖色点缀，方便比较色温 / 饱和度 / 黑白效果
+    p.setBrush(QColor(QStringLiteral("#E2553D")));
+    p.drawEllipse(QPointF(72, 201), 5, 5);
+    p.setBrush(QColor(QStringLiteral("#F2C14E")));
+    p.drawEllipse(QPointF(88, 197), 3, 3);
+    p.setBrush(QColor(QStringLiteral("#4C8DF6")));
+    p.drawEllipse(QPointF(112, 202), 2.5, 2.5);
+    p.end();
+    return img;
+}
+
+QPixmap presetThumbnail(FilterKind kind, const QSize &logicalSize)
+{
+    static QHash<int, QPixmap> cache;
+    const int key = static_cast<int>(kind) * 100000 + logicalSize.width() * 100 + logicalSize.height();
+    const auto it = cache.constFind(key);
+    if (it != cache.constEnd())
+        return it.value();
+
+    FilterSpec spec;
+    spec.kind = kind;
+    spec.strength = 100;
+    const QImage filtered = FilterPipeline::applySync(makePresetScene(), spec);
+    const QImage scaled = filtered.scaled(logicalSize * 2, Qt::KeepAspectRatioByExpanding,
+                                          Qt::SmoothTransformation);
+    const QRect crop((scaled.width() - logicalSize.width() * 2) / 2,
+                     (scaled.height() - logicalSize.height() * 2) / 2,
+                     logicalSize.width() * 2, logicalSize.height() * 2);
+    const QImage cropped = scaled.copy(crop);
+
+    QPixmap pix(logicalSize * 2);
+    pix.fill(Qt::transparent);
+    QPainter p(&pix);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    QPainterPath clip;
+    clip.addRoundedRect(QRectF(0, 0, logicalSize.width() * 2, logicalSize.height() * 2), 14, 14);
+    p.setClipPath(clip);
+    p.drawImage(0, 0, cropped);
+    p.setClipping(false);
+    QPen border(QColor(255, 255, 255, 36));
+    border.setWidthF(2.0);
+    p.setPen(border);
+    p.setBrush(Qt::NoBrush);
+    p.drawRoundedRect(QRectF(1, 1, logicalSize.width() * 2 - 2, logicalSize.height() * 2 - 2), 13, 13);
+    p.end();
+    pix.setDevicePixelRatio(2.0);
+    cache.insert(key, pix);
+    return pix;
 }
 
 class HistogramWidget : public QWidget
@@ -77,6 +204,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing, true);
         p.fillRect(rect(), QColor(theme::BgCanvas));
         p.setPen(QColor(theme::BorderSoft));
         p.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 6, 6);
@@ -129,6 +257,7 @@ void InspectorPanel::buildAdjustTab()
     auto *autoBtn = new QPushButton(QStringLiteral("恢复默认"), page);
     autoBtn->setObjectName(QStringLiteral("link"));
     autoBtn->setFlat(true);
+    autoBtn->setCursor(Qt::PointingHandCursor);
     autoBtn->setStyleSheet(QStringLiteral("QPushButton { color: #4C8DF6; border: 0; font-size: 11px; min-height: 20px; }"));
     histHead->addStretch();
     histHead->addWidget(autoBtn);
@@ -144,6 +273,7 @@ void InspectorPanel::buildAdjustTab()
     };
     for (int i = 0; i < names.size(); ++i) {
         Param p;
+        p.name = names[i];
         p.percent = (i == 4);
         p.defaultValue = p.percent ? 100 : 0;
         auto *row = new QVBoxLayout;
@@ -170,7 +300,7 @@ void InspectorPanel::buildAdjustTab()
         m_params.append(p);
 
         const QString paramName = names[i];
-        connect(p.slider, &QSlider::valueChanged, this, [this, i, paramName](int v) {
+        connect(p.slider, &QSlider::valueChanged, this, [this, i](int v) {
             if (m_updating) return;
             updateParamLabel(m_params[i], v);
             emit previewRequested(currentSpec());
@@ -182,7 +312,10 @@ void InspectorPanel::buildAdjustTab()
 
     connect(autoBtn, &QPushButton::clicked, this, [this] {
         m_updating = true;
-        for (Param &p : m_params) p.slider->setValue(p.defaultValue);
+        for (Param &p : m_params) {
+            p.slider->setValue(p.defaultValue);
+            updateParamLabel(p, p.defaultValue);
+        }
         m_updating = false;
         emit previewRequested(currentSpec());
         emit commitRequested(currentSpec(), QStringLiteral("恢复默认参数"));
@@ -202,6 +335,7 @@ void InspectorPanel::buildAdjustTab()
     for (const auto &qb : quickBtns) {
         auto *b = new QPushButton(ui::icon(qb.icon), QString(), page);
         b->setToolTip(qb.tip);
+        b->setCursor(Qt::PointingHandCursor);
         b->setFixedSize(40, 32);
         if (qb.icon == QLatin1String("rotate_l"))
             connect(b, &QPushButton::clicked, this, [this] { emit rotateRequested(-90); });
@@ -225,8 +359,8 @@ void InspectorPanel::buildFilterTab()
     scroll->setFrameShape(QFrame::NoFrame);
     auto *page = new QWidget(scroll);
     auto *lay = new QVBoxLayout(page);
-    lay->setContentsMargins(18, 16, 18, 16);
-    lay->setSpacing(12);
+    lay->setContentsMargins(18, 12, 18, 12);
+    lay->setSpacing(10);
     scroll->setWidget(page);
     m_tabs->addTab(scroll, QStringLiteral("滤镜"));
 
@@ -247,8 +381,8 @@ void InspectorPanel::buildFilterTab()
 
     lay->addWidget(sectionLabel(QStringLiteral("滤镜预设"), page));
     auto *grid = new QGridLayout;
-    grid->setHorizontalSpacing(8);
-    grid->setVerticalSpacing(8);
+    grid->setHorizontalSpacing(10);
+    grid->setVerticalSpacing(6);
     m_filterGroup = new QButtonGroup(this);
 
     struct Preset { FilterKind kind; int category; };
@@ -264,25 +398,39 @@ void InspectorPanel::buildFilterTab()
         auto *card = new QPushButton(page);
         card->setCheckable(true);
         card->setObjectName(QStringLiteral("filterCard"));
+        card->setCursor(Qt::PointingHandCursor);
         card->setProperty("filterKind", static_cast<int>(presets[i].kind));
         card->setProperty("category", presets[i].category);
-        card->setFixedSize(84, 94);
+        card->setFixedSize(88, 86);
         card->setStyleSheet(QStringLiteral(
-            "QPushButton#filterCard { background: #272B33; color: #A6AEBC; border: 1px solid #2A2F38;"
-            "border-radius: 6px; font-size: 11px; padding: 0; }"
-            "QPushButton#filterCard:hover { border-color: #4C8DF6; }"
-            "QPushButton#filterCard:checked { border: 1px solid #4C8DF6; color: #9DC0FF; font-weight: 600; }"));
+            "QPushButton#filterCard { background: #232730; border: 1px solid #2C323C;"
+            "border-radius: 10px; padding: 0; min-height: 84px; max-height: 84px; }"
+            "QPushButton#filterCard:hover { background: #282F3B; border-color: #4B6FA8; }"
+            "QPushButton#filterCard:checked { background: #24314B; border: 1px solid #4C8DF6; }"));
         auto *cardLay = new QVBoxLayout(card);
-        cardLay->setContentsMargins(4, 4, 4, 4);
-        cardLay->setSpacing(3);
+        cardLay->setContentsMargins(5, 5, 5, 5);
+        cardLay->setSpacing(4);
         auto *thumb = new QLabel(card);
         thumb->setObjectName(QStringLiteral("thumb"));
-        thumb->setFixedSize(74, 52);
+        thumb->setFixedSize(78, 44);
         thumb->setAlignment(Qt::AlignCenter);
+        thumb->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        thumb->setStyleSheet(QStringLiteral("background: transparent; border: 0;"));
         auto *nm = new QLabel(FilterPipeline::filterName(presets[i].kind), card);
+        nm->setObjectName(QStringLiteral("filterName"));
         nm->setAlignment(Qt::AlignCenter);
-        nm->setStyleSheet(QStringLiteral("font-size: 11px; color: #C8CFDA;"));
-        cardLay->addWidget(thumb);
+        nm->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        nm->setStyleSheet(QStringLiteral("font-size: 10px; color: #A6AEBC; background: transparent;"));
+        auto *badge = new QLabel(QStringLiteral("✓"), card);
+        badge->setObjectName(QStringLiteral("filterCheck"));
+        badge->setFixedSize(16, 16);
+        badge->setAlignment(Qt::AlignCenter);
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+        badge->setStyleSheet(QStringLiteral(
+            "background: #4C8DF6; color: #FFFFFF; border-radius: 8px; font-size: 10px; font-weight: 700;"));
+        badge->move(64, 4);
+        badge->hide();
+        cardLay->addWidget(thumb, 0, Qt::AlignCenter);
         cardLay->addWidget(nm);
         m_filterGroup->addButton(card, static_cast<int>(presets[i].kind));
         grid->addWidget(card, i / 3, i % 3);
@@ -291,10 +439,13 @@ void InspectorPanel::buildFilterTab()
 
         connect(card, &QPushButton::clicked, this, [this, kind = presets[i].kind] {
             m_filterKind = kind;
+            refreshFilterSelection();
             emit previewRequested(currentSpec());
         });
     }
     lay->addLayout(grid);
+    refreshFilterThumbnails();
+    refreshFilterSelection();
 
     auto *strHead = new QHBoxLayout;
     strHead->addWidget(sectionLabel(QStringLiteral("滤镜强度"), page));
@@ -328,6 +479,7 @@ void InspectorPanel::buildFilterTab()
     auto *foot = new QHBoxLayout;
     foot->setSpacing(8);
     auto *resetBtn = new QPushButton(QStringLiteral("恢复原图"), page);
+    resetBtn->setCursor(Qt::PointingHandCursor);
     auto *applyBtn = primaryButton(QStringLiteral("应用滤镜"), page);
     foot->addWidget(resetBtn);
     foot->addWidget(applyBtn);
@@ -343,11 +495,15 @@ void InspectorPanel::buildFilterTab()
 
 void InspectorPanel::buildCropTab()
 {
-    auto *page = new QWidget(this);
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *page = new QWidget(scroll);
     auto *lay = new QVBoxLayout(page);
     lay->setContentsMargins(18, 16, 18, 16);
     lay->setSpacing(12);
-    m_tabs->addTab(page, QStringLiteral("裁剪"));
+    scroll->setWidget(page);
+    m_tabs->addTab(scroll, QStringLiteral("裁剪"));
 
     lay->addWidget(sectionLabel(QStringLiteral("裁剪比例"), page));
     auto *ratioRow = new QHBoxLayout;
@@ -379,26 +535,104 @@ void InspectorPanel::buildCropTab()
         m_outputShape = static_cast<CropShape>(shapeCombo->currentData().toInt());
     });
 
-    lay->addSpacing(6);
     auto *cropBtn = primaryButton(QStringLiteral("裁剪画面（框选保留区域）"), page);
-    auto *resizeBtn = new QPushButton(QStringLiteral("调整尺寸（修改宽高像素）"), page);
     lay->addWidget(cropBtn);
-    lay->addWidget(resizeBtn);
-    auto *hint = new QLabel(QStringLiteral("「裁剪画面」改变构图范围；「调整尺寸」按比例缩放像素分辨率，两者互不混淆。"), page);
+    auto *hint = new QLabel(QStringLiteral("「裁剪画面」改变构图范围；下方「调整尺寸」直接修改像素分辨率。"), page);
     hint->setWordWrap(true);
     hint->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px; line-height: 1.7;"));
     lay->addWidget(hint);
+
+    // ---------- 内联调整尺寸（不再弹窗） ----------
+    auto *divider = new QFrame(page);
+    divider->setObjectName(QStringLiteral("divider"));
+    divider->setFixedHeight(1);
+    divider->setStyleSheet(QStringLiteral("background: #2C323C; border: 0;"));
+    lay->addWidget(divider);
+    lay->addWidget(sectionLabel(QStringLiteral("调整尺寸"), page));
+
+    auto *sizeGrid = new QGridLayout;
+    sizeGrid->setHorizontalSpacing(8);
+    sizeGrid->setVerticalSpacing(6);
+    auto dimLabel = [page](const QString &text) {
+        auto *l = new QLabel(text, page);
+        l->setStyleSheet(QStringLiteral("color: #8F9AAB; font-size: 11px;"));
+        return l;
+    };
+    m_resizeW = new QSpinBox(page);
+    m_resizeW->setObjectName(QStringLiteral("resizeWidth"));
+    m_resizeW->setRange(1, 20000);
+    m_resizeW->setSuffix(QStringLiteral(" px"));
+    m_resizeW->setAccelerated(true);
+    m_resizeH = new QSpinBox(page);
+    m_resizeH->setObjectName(QStringLiteral("resizeHeight"));
+    m_resizeH->setRange(1, 20000);
+    m_resizeH->setSuffix(QStringLiteral(" px"));
+    m_resizeH->setAccelerated(true);
+    sizeGrid->addWidget(dimLabel(QStringLiteral("宽")), 0, 0);
+    sizeGrid->addWidget(m_resizeW, 0, 1);
+    sizeGrid->addWidget(dimLabel(QStringLiteral("高")), 0, 2);
+    sizeGrid->addWidget(m_resizeH, 0, 3);
+    sizeGrid->setColumnStretch(1, 1);
+    sizeGrid->setColumnStretch(3, 1);
+    lay->addLayout(sizeGrid);
+
+    auto *lockRow = new QHBoxLayout;
+    lockRow->setSpacing(8);
+    m_lockAspect = chipButton(QStringLiteral("锁定宽高比"), page, true);
+    m_lockAspect->setObjectName(QStringLiteral("resizeLockRatio"));
+    m_lockAspect->setChecked(true);
+    lockRow->addWidget(m_lockAspect);
+    lockRow->addStretch();
+    lay->addLayout(lockRow);
+
+    m_resizeInterp = new QComboBox(page);
+    m_resizeInterp->setObjectName(QStringLiteral("resizeInterp"));
+    m_resizeInterp->addItem(QStringLiteral("高质量平滑插值"), 1);
+    m_resizeInterp->addItem(QStringLiteral("快速插值"), 0);
+    lay->addWidget(m_resizeInterp);
+
+    m_resizeInfo = new QLabel(QStringLiteral("当前 —"), page);
+    m_resizeInfo->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px;"));
+    lay->addWidget(m_resizeInfo);
+
+    m_applyResize = primaryButton(QStringLiteral("应用尺寸"), page);
+    m_applyResize->setObjectName(QStringLiteral("applyResizeButton"));
+    lay->addWidget(m_applyResize);
     lay->addStretch();
 
     connect(cropBtn, &QPushButton::clicked, this, [this] {
         emit cropDialogRequested(m_cropRatio, m_outputShape);
     });
-    connect(resizeBtn, &QPushButton::clicked, this, &InspectorPanel::resizeDialogRequested);
     connect(m_ratioGroup, QOverload<QAbstractButton *>::of(&QButtonGroup::buttonClicked), this, [this](QAbstractButton *btn) {
         const int id = m_ratioGroup->id(btn);
         static const double vals[] = {0.0, 1.0, 4.0 / 3.0, 16.0 / 9.0, 0.75};
         if (id >= 0 && id < 5) m_cropRatio = vals[id];
     });
+
+    auto syncSize = [this](bool editedWidth) {
+        if (m_sizeUpdating) return;
+        if (m_lockAspect && m_lockAspect->isChecked() && m_docSize.width() > 0 && m_docSize.height() > 0) {
+            m_sizeUpdating = true;
+            const double ratio = static_cast<double>(m_docSize.width()) / m_docSize.height();
+            if (editedWidth)
+                m_resizeH->setValue(std::max(1, qRound(m_resizeW->value() / ratio)));
+            else
+                m_resizeW->setValue(std::max(1, qRound(m_resizeH->value() * ratio)));
+            m_sizeUpdating = false;
+        }
+        updateResizeButton();
+    };
+    connect(m_resizeW, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncSize](int) { syncSize(true); });
+    connect(m_resizeH, QOverload<int>::of(&QSpinBox::valueChanged), this, [syncSize](int) { syncSize(false); });
+    connect(m_lockAspect, &QPushButton::toggled, this, [this](bool) { updateResizeButton(); });
+    connect(m_applyResize, &QPushButton::clicked, this, [this] {
+        if (!m_docSize.isValid()) return;
+        const QSize target(m_resizeW->value(), m_resizeH->value());
+        if (target == m_docSize || target.isEmpty()) return;
+        const bool smooth = m_resizeInterp->currentData().toInt() != 0;
+        emit resizeRequested(target, smooth);
+    });
+    updateResizeButton();
 }
 
 void InspectorPanel::updateParamLabel(Param &param, int value)
@@ -428,26 +662,67 @@ void InspectorPanel::setSourceImage(const QImage &image)
     refreshFilterThumbnails();
 }
 
+void InspectorPanel::setDocumentSize(const QSize &size)
+{
+    m_docSize = size;
+    if (!m_resizeW || !m_resizeH) return;
+    if (size.isEmpty()) {
+        m_sizeUpdating = true;
+        m_resizeW->setValue(1);
+        m_resizeH->setValue(1);
+        m_sizeUpdating = false;
+        if (m_resizeInfo) m_resizeInfo->setText(QStringLiteral("当前 —"));
+        updateResizeButton();
+        return;
+    }
+    m_sizeUpdating = true;
+    m_resizeW->setRange(1, std::max(20000, size.width() * 4));
+    m_resizeH->setRange(1, std::max(20000, size.height() * 4));
+    m_resizeW->setValue(size.width());
+    m_resizeH->setValue(size.height());
+    m_sizeUpdating = false;
+    if (m_resizeInfo)
+        m_resizeInfo->setText(QStringLiteral("当前 %1 × %2 px").arg(size.width()).arg(size.height()));
+    if (m_lockAspect) {
+        const double ratio = size.height() > 0
+            ? static_cast<double>(size.width()) / size.height() : 1.0;
+        m_lockAspect->setToolTip(QStringLiteral("当前比例 %1 : 1").arg(QString::number(ratio, 'f', 2)));
+    }
+    updateResizeButton();
+}
+
+void InspectorPanel::updateResizeButton()
+{
+    if (!m_applyResize || !m_resizeW || !m_resizeH) return;
+    const bool valid = m_docSize.isValid() && !m_docSize.isEmpty();
+    const QSize target(m_resizeW->value(), m_resizeH->value());
+    m_applyResize->setEnabled(valid && target != m_docSize);
+}
+
 void InspectorPanel::refreshFilterThumbnails()
 {
     if (!m_tabs) return;
-    const QImage thumbSource = m_source.isNull() ? QImage()
-        : m_source.scaled(72, 50, Qt::KeepAspectRatio, Qt::FastTransformation);
     const QList<QPushButton *> cards = m_tabs->findChildren<QPushButton *>(QStringLiteral("filterCard"));
     for (QPushButton *card : cards) {
         auto *label = card->findChild<QLabel *>(QStringLiteral("thumb"));
         if (!label) continue;
-        if (thumbSource.isNull()) {
-            label->setPixmap(QPixmap());
-            continue;
-        }
         const auto kind = static_cast<FilterKind>(card->property("filterKind").toInt());
-        FilterSpec spec;
-        spec.kind = kind;
-        spec.strength = 100;
-        const QImage result = FilterPipeline::applySync(thumbSource, spec);
-        label->setPixmap(QPixmap::fromImage(result).scaled(72, 50, Qt::KeepAspectRatio,
-                                                          Qt::SmoothTransformation));
+        label->setPixmap(presetThumbnail(kind, label->size()));
+    }
+}
+
+void InspectorPanel::refreshFilterSelection()
+{
+    if (!m_filterGroup) return;
+    for (QAbstractButton *b : m_filterGroup->buttons()) {
+        const bool on = b->isChecked();
+        if (auto *name = b->findChild<QLabel *>(QStringLiteral("filterName"))) {
+            name->setStyleSheet(on
+                ? QStringLiteral("font-size: 10px; color: #FFFFFF; font-weight: 600; background: transparent;")
+                : QStringLiteral("font-size: 10px; color: #A6AEBC; background: transparent;"));
+        }
+        if (auto *badge = b->findChild<QLabel *>(QStringLiteral("filterCheck")))
+            badge->setVisible(on);
     }
 }
 
@@ -467,13 +742,17 @@ void InspectorPanel::resetAll()
         p.slider->setValue(p.defaultValue);
         updateParamLabel(p, p.defaultValue);
     }
-    if (m_strengthSlider) m_strengthSlider->setValue(100);
+    if (m_strengthSlider) {
+        m_strengthSlider->setValue(100);
+        if (m_strengthLabel) m_strengthLabel->setText(QStringLiteral("100%"));
+    }
     m_filterKind = FilterKind::None;
     if (m_filterGroup) {
         for (QAbstractButton *b : m_filterGroup->buttons())
-            b->setChecked(b->group()->id(b) == static_cast<int>(FilterKind::None));
+            b->setChecked(m_filterGroup->id(b) == static_cast<int>(FilterKind::None));
     }
     m_updating = false;
+    refreshFilterSelection();
 }
 
 int InspectorPanel::selectedTab() const { return m_tabs ? m_tabs->currentIndex() : 0; }
@@ -485,6 +764,9 @@ bool InspectorPanel::eventFilter(QObject *obj, QEvent *event)
         for (int i = 0; i < m_params.size(); ++i) {
             if (m_params[i].slider == obj) {
                 m_params[i].slider->setValue(m_params[i].defaultValue);
+                updateParamLabel(m_params[i], m_params[i].defaultValue);
+                emit previewRequested(currentSpec());
+                emit commitRequested(currentSpec(), QStringLiteral("重置%1").arg(m_params[i].name));
                 return true;
             }
         }

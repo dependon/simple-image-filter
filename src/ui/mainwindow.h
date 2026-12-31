@@ -50,6 +50,9 @@ private:
     void onUndoImageChanged(const QImage &image, const QString &label);
     void onFilterResult(int taskId, const QImage &image);
     void commitImage(const QImage &after, const QString &label);
+    void pushUndo(const QImage &before, const QImage &after, const QString &label);
+    void endEditSession();
+    void flushInspectorSession();
     void showToast(const QString &text, bool error = false);
     void updateHeader();
     void updateStatus();
@@ -85,6 +88,9 @@ private:
     QImage m_original;
     QImage m_committed;
     QImage m_current;
+    QImage m_editBase;       // 属性面板当前编辑会话的基准图，保证滑杆可逆、不层层叠加
+    bool m_editSession = false;
+    bool m_suppressUndoImageSignal = false;
     QString m_currentPath;
     QString m_pendingCommitLabel;
     int m_commitTaskId = 0;

@@ -46,27 +46,6 @@ private:
     bool m_updating = false;
 };
 
-struct ResizeOptions {
-    QSize size;
-    bool smooth = true;
-};
-
-class ResizeDialog : public QDialog
-{
-    Q_OBJECT
-public:
-    explicit ResizeDialog(const QSize &original, QWidget *parent = nullptr);
-    ResizeOptions options() const;
-
-private:
-    QSpinBox *m_width = nullptr;
-    QSpinBox *m_height = nullptr;
-    QCheckBox *m_lock = nullptr;
-    QComboBox *m_interp = nullptr;
-    double m_ratio = 1.0;
-    bool m_updating = false;
-};
-
 struct ExportOptions {
     QString format = QStringLiteral("PNG");
     QString filePath;

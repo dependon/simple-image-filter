@@ -11,11 +11,15 @@
 #include "core/cropgeometry.h"
 
 #include <QImage>
+#include <QSize>
 #include <QWidget>
 
 class QSlider;
 class QLabel;
 class QButtonGroup;
+class QComboBox;
+class QPushButton;
+class QSpinBox;
 class QTabWidget;
 
 class InspectorPanel : public QWidget
@@ -25,6 +29,7 @@ public:
     explicit InspectorPanel(QWidget *parent = nullptr);
 
     void setSourceImage(const QImage &image);
+    void setDocumentSize(const QSize &size);
     void setEnabledEditing(bool enabled);
     void resetAll();
     FilterSpec currentSpec() const;
@@ -41,11 +46,12 @@ signals:
     void rotateRequested(int angle);
     void flipRequested(Qt::Orientation orientation);
     void cropDialogRequested(double aspectRatio, CropShape outputShape);
-    void resizeDialogRequested();
+    void resizeRequested(const QSize &size, bool smooth);
     void tabChanged(int index);
 
 private:
     struct Param {
+        QString name;
         QLabel *valueLabel = nullptr;
         QSlider *slider = nullptr;
         int defaultValue = 0;
@@ -57,6 +63,8 @@ private:
     void buildCropTab();
     void updateParamLabel(Param &param, int value);
     void refreshFilterThumbnails();
+    void refreshFilterSelection();
+    void updateResizeButton();
 
     QTabWidget *m_tabs = nullptr;
     QButtonGroup *m_categoryGroup = nullptr;
@@ -71,6 +79,16 @@ private:
     double m_cropRatio = 0.0;
     CropShape m_outputShape = CropShape::Rect;
     bool m_updating = false;
+
+    // 裁剪标签内的「调整尺寸」内联控件
+    QSpinBox *m_resizeW = nullptr;
+    QSpinBox *m_resizeH = nullptr;
+    QPushButton *m_lockAspect = nullptr;
+    QComboBox *m_resizeInterp = nullptr;
+    QPushButton *m_applyResize = nullptr;
+    QLabel *m_resizeInfo = nullptr;
+    QSize m_docSize;
+    bool m_sizeUpdating = false;
 };
 
 #endif // UI_INSPECTORPANEL_H

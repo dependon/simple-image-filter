@@ -17,6 +17,7 @@ private slots:
     void everyPresetProducesValidImage();
     void strengthBlending();
     void adjustmentsChangePixels();
+    void adjustmentsNeutralAndWellBehaved();
     void asyncLatestOnly();
     void cancelPendingDiscardsResult();
 };
@@ -96,6 +97,68 @@ void TestFilterPipeline::adjustmentsChangePixels()
 
     FilterSpec contrast; contrast.contrast = 50;
     QVERIFY(FilterPipeline::applySync(base, contrast) != base);
+}
+
+void TestFilterPipeline::adjustmentsNeutralAndWellBehaved()
+{
+    const QImage base = TestHelpers::makeImage(32, 24);
+    FilterSpec neutral;
+    QVERIFY(FilterPipeline::isNeutral(neutral));
+    QCOMPARE(FilterPipeline::applySync(base, neutral), base);
+
+    // 任一参数变化都不再是中性；复位后必须逐像素等于原图
+    FilterSpec s;
+    s.brightness = 35;
+    QVERIFY(!FilterPipeline::isNeutral(s));
+    QVERIFY(FilterPipeline::applySync(base, s) != base);
+    QCOMPARE(FilterPipeline::applySync(base, FilterSpec()), base);
+
+    s = FilterSpec(); s.opacity = 99;
+    QVERIFY(!FilterPipeline::isNeutral(s));
+    s = FilterSpec(); s.kind = FilterKind::Warm;
+    QVERIFY(!FilterPipeline::isNeutral(s));
+
+    // 饱和度 -100：三通道相等（中性灰）
+    FilterSpec gray; gray.saturation = -100;
+    const QImage grayImg = FilterPipeline::applySync(base, gray);
+    for (int y = 0; y < grayImg.height(); y += 5)
+        for (int x = 0; x < grayImg.width(); x += 5) {
+            const QRgb p = grayImg.pixel(x, y);
+            QCOMPARE(qRed(p), qGreen(p));
+            QCOMPARE(qGreen(p), qBlue(p));
+        }
+
+    // 色温：暖调提升红/蓝差，冷调降低
+    auto redBlueDiff = [](const QImage &img) {
+        double sum = 0; int n = 0;
+        for (int y = 0; y < img.height(); y += 4)
+            for (int x = 0; x < img.width(); x += 4) {
+                sum += qRed(img.pixel(x, y)) - qBlue(img.pixel(x, y));
+                ++n;
+            }
+        return sum / std::max(1, n);
+    };
+    const double diff0 = redBlueDiff(base);
+    FilterSpec warm; warm.temperature = 60;
+    FilterSpec cool; cool.temperature = -60;
+    QVERIFY(redBlueDiff(FilterPipeline::applySync(base, warm)) > diff0 + 8.0);
+    QVERIFY(redBlueDiff(FilterPipeline::applySync(base, cool)) < diff0 - 8.0);
+    // 色温调节不显著改变整体亮度（白平衡增益归一化）
+    const double luma0 = TestHelpers::averageLuma(base);
+    QVERIFY(std::abs(TestHelpers::averageLuma(FilterPipeline::applySync(base, warm)) - luma0) < 25.0);
+
+    // 对比度：增大时各像素偏离中灰的平均程度增大
+    auto lumaDeviation = [](const QImage &img) {
+        double sum = 0.0; int n = 0;
+        for (int y = 0; y < img.height(); y += 3)
+            for (int x = 0; x < img.width(); x += 3) {
+                sum += std::abs(qGray(img.pixel(x, y)) - 127.5);
+                ++n;
+            }
+        return n ? sum / n : 0.0;
+    };
+    FilterSpec moreContrast; moreContrast.contrast = 50;
+    QVERIFY(lumaDeviation(FilterPipeline::applySync(base, moreContrast)) > lumaDeviation(base) + 3.0);
 }
 
 void TestFilterPipeline::asyncLatestOnly()

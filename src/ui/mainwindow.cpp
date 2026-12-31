@@ -19,6 +19,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QImageReader>
 #include <QImageWriter>
@@ -30,6 +31,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QResizeEvent>
+#include <QScreen>
 #include <QShowEvent>
 #include <QShortcut>
 #include <QStackedLayout>
@@ -40,6 +42,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
@@ -55,7 +58,10 @@ QToolButton *toolBtn(const QString &iconName, const QString &tip, QWidget *paren
     b->setIcon(ui::icon(iconName, kIconIdle));
     b->setToolTip(tip);
     b->setCursor(Qt::PointingHandCursor);
+    b->setFixedSize(32, 32);
+    b->setIconSize(QSize(18, 18));
     if (!objectName.isEmpty()) b->setObjectName(objectName);
+    if (objectName == QLatin1String("hdr")) b->setProperty("hdr", true);
     return b;
 }
 
@@ -86,8 +92,19 @@ MainWindow::MainWindow(QWidget *parent)
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     setWindowTitle(QStringLiteral("简单图像处理"));
     setWindowIcon(QIcon(ui::icon(QStringLiteral("filter"), theme::accentColor()).pixmap(32, 32)));
-    resize(1280, 800);
-    setMinimumSize(1024, 680);
+    // 初始窗口按可用屏幕区域收敛，避免高分屏缩放或小屏幕上窗口超出屏幕导致右侧/右上角被裁切
+    QRect avail(0, 0, 1280, 800);
+    if (QScreen *screen = QGuiApplication::primaryScreen())
+        avail = screen->availableGeometry();
+    const int initialW = std::max(800, std::min(1280, avail.width() - 80));
+    const int initialH = std::max(560, std::min(800, avail.height() - 100));
+    setMinimumSize(std::min(920, initialW), std::min(600, initialH));
+    resize(initialW, initialH);
+    {
+        QRect geo(QPoint(0, 0), QSize(initialW, initialH));
+        geo.moveCenter(avail.center());
+        move(geo.topLeft());
+    }
     setStyleSheet(theme::qss() + QStringLiteral(
         "QWidget#mainWindow { background: #181A1F; border: 1px solid #353B46; }"
         "QToolButton[rail='true'] { background: transparent; border: 1px solid transparent;"
@@ -95,10 +112,13 @@ MainWindow::MainWindow(QWidget *parent)
         "QToolButton[rail='true']:hover { background: #313640; color: #EEF0F4; }"
         "QToolButton[rail='true']:checked { background: #2A3D5C; border: 1px solid #4C8DF6; color: #9DC0FF; }"
         "QToolButton[hdr='true'] { background: transparent; border: 1px solid transparent;"
-        "border-radius: 6px; padding: 5px 7px; }"
+        "border-radius: 6px; padding: 0; }"
         "QToolButton[hdr='true']:hover { background: #313640; }"
         "QToolButton[hdr='true']:checked { background: #2A3D5C; border: 1px solid #4C8DF6; }"
         "QToolButton[hdr='true']:disabled { opacity: 0.35; }"
+        "QPushButton#hdr { background: transparent; border: 1px solid transparent;"
+        "border-radius: 6px; padding: 0 10px; min-height: 30px; font-size: 12px; color: #A6AEBC; }"
+        "QPushButton#hdr:hover { background: #313640; color: #EEF0F4; }"
         "QLabel[pill='true'] { background: #272B33; border: 1px solid #2A2F38;"
         "border-radius: 6px; padding: 4px 10px; font-size: 11px; color: #A6AEBC; }"
         "QLabel#titlebar { background: #20232A; border-bottom: 1px solid #353B46; }"
@@ -143,7 +163,7 @@ void MainWindow::buildUi()
     titlebar->setFixedHeight(48);
     auto *tb = new QHBoxLayout(titlebar);
     tb->setContentsMargins(16, 0, 12, 0);
-    tb->setSpacing(10);
+    tb->setSpacing(8);
 
     auto *brandIcon = new QLabel(titlebar);
     brandIcon->setFixedSize(24, 24);
@@ -163,7 +183,9 @@ void MainWindow::buildUi()
     tb->addStretch();
 
     m_undoBtn = toolBtn(QStringLiteral("undo"), QStringLiteral("撤销 (Ctrl+Z)"), titlebar, QStringLiteral("hdr"));
+    m_undoBtn->setObjectName(QStringLiteral("undoButton"));
     m_redoBtn = toolBtn(QStringLiteral("redo"), QStringLiteral("重做 (Ctrl+Shift+Z)"), titlebar, QStringLiteral("hdr"));
+    m_redoBtn->setObjectName(QStringLiteral("redoButton"));
     m_compareBtn = toolBtn(QStringLiteral("compare"), QStringLiteral("按住 Space 对比原图"), titlebar, QStringLiteral("hdr"));
     m_compareBtn->setCheckable(true);
     tb->addWidget(m_undoBtn);
@@ -177,6 +199,8 @@ void MainWindow::buildUi()
     auto *helpBtn = new QPushButton(QStringLiteral("? 帮助"), titlebar);
     helpBtn->setFlat(true);
     helpBtn->setObjectName(QStringLiteral("hdr"));
+    helpBtn->setCursor(Qt::PointingHandCursor);
+    helpBtn->setFixedHeight(32);
     helpBtn->setToolTip(QStringLiteral("快捷键与帮助 (F1)"));
     tb->addWidget(helpBtn);
     connect(helpBtn, &QPushButton::clicked, this, [this] {
@@ -395,34 +419,76 @@ void MainWindow::buildUi()
     // 属性面板交互连接
     connect(m_inspector, &InspectorPanel::tabChanged, this, [this](int idx) {
         if (auto *b = m_railGroup->button(idx)) b->setChecked(true);
-        static const char *names[] = {"基础调整", "滤镜", "裁剪"};
+        if (idx == 2) flushInspectorSession(); // 裁剪前先落定/还原属性面板的未提交预览
+        static const QStringList names = {
+            QStringLiteral("基础调整"), QStringLiteral("滤镜"), QStringLiteral("裁剪")
+        };
         m_crumb->setText(QStringLiteral("工作台 / <b>%1</b>").arg(
-            idx >= 0 && idx < 3 ? QString::fromLatin1(names[idx]) : QStringLiteral("编辑")));
+            idx >= 0 && idx < names.size() ? names.at(idx) : QStringLiteral("编辑")));
     });
     connect(m_inspector, &InspectorPanel::previewRequested, this, [this](const FilterSpec &spec) {
         if (m_committed.isNull()) return;
+        if (FilterPipeline::isNeutral(spec)) {
+            // 所有参数回到默认：直接展示当前编辑基准（无叠加、无量化误差）
+            FilterPipeline::instance()->cancelPending();
+            m_commitTaskId = 0;
+            const QImage base = m_editSession ? m_editBase : m_committed;
+            m_current = base;
+            m_canvas->setImage(base);
+            updateStatus();
+            return;
+        }
+        if (!m_editSession) {
+            m_editBase = m_committed;
+            m_editSession = true;
+        }
         m_commitTaskId = 0;
-        FilterPipeline::instance()->request(m_committed, spec);
+        FilterPipeline::instance()->request(m_editBase, spec);
     });
     connect(m_inspector, &InspectorPanel::commitRequested, this,
             [this](const FilterSpec &spec, const QString &label) {
         if (m_committed.isNull()) return;
-        m_commitTaskId = FilterPipeline::instance()->request(m_committed, spec);
+        if (FilterPipeline::isNeutral(spec)) {
+            // 参数复位提交：把图像精确恢复到编辑基准
+            FilterPipeline::instance()->cancelPending();
+            m_commitTaskId = 0;
+            const QImage base = m_editSession ? m_editBase : m_committed;
+            if (base != m_committed) {
+                pushUndo(m_committed, base, label);
+                m_committed = base;
+                m_dirty = (m_committed != m_original);
+            }
+            m_current = base;
+            m_canvas->setImage(base);
+            endEditSession();
+            m_inspector->setSourceImage(m_original);
+            updateStatus();
+            return;
+        }
+        if (!m_editSession) {
+            m_editBase = m_committed;
+            m_editSession = true;
+        }
+        m_commitTaskId = FilterPipeline::instance()->request(m_editBase, spec);
         m_pendingCommitLabel = label;
     });
     connect(m_inspector, &InspectorPanel::resetOriginalRequested, this, [this] {
         if (m_original.isNull()) return;
+        flushInspectorSession();
         if (m_committed == m_original) {
+            m_canvas->setImage(m_original);
+            m_current = m_original;
+            m_inspector->setSourceImage(m_original);
             showToast(QStringLiteral("当前已经是原图"));
             return;
         }
         commitImage(m_original, QStringLiteral("恢复原图"));
-        m_inspector->resetAll();
         m_inspector->setSourceImage(m_original);
         showToast(QStringLiteral("已恢复原图，可按 Ctrl+Z 撤销"));
     });
     connect(m_inspector, &InspectorPanel::rotateRequested, this, [this](int angle) {
         if (m_committed.isNull()) return;
+        flushInspectorSession();
         QTransform t;
         t.rotate(angle);
         commitImage(m_committed.transformed(t, Qt::SmoothTransformation),
@@ -430,28 +496,29 @@ void MainWindow::buildUi()
     });
     connect(m_inspector, &InspectorPanel::flipRequested, this, [this](Qt::Orientation o) {
         if (m_committed.isNull()) return;
+        flushInspectorSession();
         commitImage(m_committed.mirrored(o == Qt::Horizontal, o == Qt::Vertical),
                     o == Qt::Horizontal ? QStringLiteral("水平翻转") : QStringLiteral("垂直翻转"));
     });
     connect(m_inspector, &InspectorPanel::cropDialogRequested, this,
             [this](double ratio, CropShape shape) {
         if (m_committed.isNull()) return;
+        flushInspectorSession();
         CropDialog dlg(m_committed, ratio, shape, this);
         if (dlg.exec() == QDialog::Accepted) {
             const QImage result = dlg.croppedImage();
             if (!result.isNull()) commitImage(result, QStringLiteral("裁剪画面"));
         }
     });
-    connect(m_inspector, &InspectorPanel::resizeDialogRequested, this, [this] {
-        if (m_committed.isNull()) return;
-        ResizeDialog dlg(m_committed.size(), this);
-        if (dlg.exec() == QDialog::Accepted) {
-            const auto opt = dlg.options();
-            const QImage result = m_committed.scaled(
-                opt.size, Qt::IgnoreAspectRatio,
-                opt.smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
-            commitImage(result, QStringLiteral("调整尺寸"));
-        }
+    connect(m_inspector, &InspectorPanel::resizeRequested, this,
+            [this](const QSize &size, bool smooth) {
+        if (m_committed.isNull() || !size.isValid() || size.isEmpty()) return;
+        flushInspectorSession();
+        if (size == m_committed.size()) return;
+        const QImage result = m_committed.scaled(
+            size, Qt::IgnoreAspectRatio,
+            smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
+        commitImage(result, QStringLiteral("调整尺寸"));
     });
 }
 
@@ -469,11 +536,16 @@ void MainWindow::bindShortcuts()
     add(Shortcuts::Redo,       [this] { m_undo->redo(); });
     add(Shortcuts::RedoAlt,    [this] { m_undo->redo(); });
     add(Shortcuts::Reset,      [this] {
-        if (!m_original.isNull() && m_committed != m_original) {
+        if (m_original.isNull()) return;
+        flushInspectorSession();
+        if (m_committed != m_original) {
             commitImage(m_original, QStringLiteral("恢复原图"));
-            m_inspector->resetAll();
             m_inspector->setSourceImage(m_original);
             showToast(QStringLiteral("已恢复原图，可按 Ctrl+Z 撤销"));
+        } else {
+            m_canvas->setImage(m_original);
+            m_current = m_original;
+            showToast(QStringLiteral("当前已经是原图"));
         }
     });
     add(Shortcuts::ZoomIn,     [this] { m_canvas->zoomIn(); });
@@ -482,11 +554,13 @@ void MainWindow::bindShortcuts()
     add(Shortcuts::ActualSize, [this] { m_canvas->actualSize(); });
     add(Shortcuts::RotateLeft, [this] {
         if (m_committed.isNull()) return;
+        flushInspectorSession();
         QTransform t; t.rotate(-90);
         commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("左转 90°"));
     });
     add(Shortcuts::RotateRight,[this] {
         if (m_committed.isNull()) return;
+        flushInspectorSession();
         QTransform t; t.rotate(90);
         commitImage(m_committed.transformed(t, Qt::SmoothTransformation), QStringLiteral("右转 90°"));
     });
@@ -516,6 +590,7 @@ void MainWindow::openImage(const QString &path)
     const QImage img = loaded.image;
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
+    endEditSession();
     m_original = m_committed = m_current = img;
     m_currentPath = path;
     m_dirty = false;
@@ -529,6 +604,7 @@ void MainWindow::openImage(const QString &path)
     m_inspector->setSelectedTab(0);
     if (auto *b = m_railGroup->button(0)) b->setChecked(true);
     m_inspector->setSourceImage(img);
+    m_inspector->setDocumentSize(img.size());
     m_inspector->setEnabledEditing(true);
     setEditingEnabled(true);
     m_crumb->setText(QStringLiteral("工作台 / <b>基础调整</b>"));
@@ -539,13 +615,17 @@ void MainWindow::openImage(const QString &path)
 
 void MainWindow::onUndoImageChanged(const QImage &image, const QString &label)
 {
+    if (m_suppressUndoImageSignal) return;
     if (image.isNull()) return;
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
+    endEditSession();
     m_committed = m_current = image;
     m_dirty = (m_committed != m_original);
     m_canvas->setImage(image);
-    m_inspector->setSourceImage(image);
+    m_inspector->resetAll();
+    m_inspector->setDocumentSize(image.size());
+    m_inspector->setSourceImage(m_original);
     updateStatus();
     if (!label.isEmpty())
         m_statusLabel->setText(QStringLiteral("已%1 · 可继续编辑").arg(label));
@@ -558,10 +638,11 @@ void MainWindow::onFilterResult(int taskId, const QImage &image)
     m_canvas->setImage(image);
     if (m_commitTaskId != 0 && taskId == m_commitTaskId) {
         m_commitTaskId = 0;
-        m_undo->push(m_committed, image, m_pendingCommitLabel);
+        pushUndo(m_committed, image, m_pendingCommitLabel);
         m_committed = image;
-        m_dirty = true;
+        m_dirty = (m_committed != m_original);
         m_inspector->setSourceImage(m_original); // 直方图显示原图分布
+        m_statusLabel->setText(QStringLiteral("已%1 · 可继续编辑").arg(m_pendingCommitLabel));
         updateStatus();
     }
 }
@@ -571,12 +652,40 @@ void MainWindow::commitImage(const QImage &after, const QString &label)
     if (after.isNull() || after == m_committed) return;
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
-    m_undo->push(m_committed, after, label);
+    pushUndo(m_committed, after, label);
     m_committed = m_current = after;
     m_canvas->setImage(after);
     m_inspector->setSourceImage(m_original);
+    m_inspector->setDocumentSize(after.size());
     m_dirty = true;
     updateStatus();
+}
+
+void MainWindow::pushUndo(const QImage &before, const QImage &after, const QString &label)
+{
+    // QUndoStack::push 会立即调用命令 redo()，这里屏蔽其 imageChanged 信号回灌，
+    // 避免把刚提交后的属性面板滑杆状态当成撤销/重做而被重置。
+    m_suppressUndoImageSignal = true;
+    m_undo->push(before, after, label);
+    m_suppressUndoImageSignal = false;
+}
+
+void MainWindow::endEditSession()
+{
+    m_editSession = false;
+    m_editBase = QImage();
+}
+
+void MainWindow::flushInspectorSession()
+{
+    FilterPipeline::instance()->cancelPending();
+    m_commitTaskId = 0;
+    endEditSession();
+    if (m_inspector) m_inspector->resetAll();
+    if (!m_committed.isNull() && m_current != m_committed) {
+        m_current = m_committed;
+        m_canvas->setImage(m_committed);
+    }
 }
 
 void MainWindow::toggleCompare(bool on)
@@ -606,6 +715,7 @@ void MainWindow::pasteImage()
     }
     FilterPipeline::instance()->cancelPending();
     m_commitTaskId = 0;
+    endEditSession();
     m_original = m_committed = m_current = img.convertToFormat(QImage::Format_ARGB32);
     m_currentPath.clear();
     m_dirty = true;
@@ -619,6 +729,7 @@ void MainWindow::pasteImage()
     m_inspector->setSelectedTab(0);
     if (auto *b = m_railGroup->button(0)) b->setChecked(true);
     m_inspector->setSourceImage(m_original);
+    m_inspector->setDocumentSize(m_original.size());
     m_inspector->setEnabledEditing(true);
     setEditingEnabled(true);
     updateHeader();
@@ -668,16 +779,21 @@ void MainWindow::showToast(const QString &text, bool error)
 
 void MainWindow::updateHeader()
 {
+    QString displayName;
     if (m_currentPath.isEmpty()) {
-        m_fileName->setText(m_original.isNull() ? QStringLiteral("未打开图片")
-                                                : QStringLiteral("剪贴板图片"));
+        displayName = m_original.isNull() ? QStringLiteral("未打开图片")
+                                          : QStringLiteral("剪贴板图片");
     } else {
-        m_fileName->setText(QFileInfo(m_currentPath).fileName());
+        displayName = QFileInfo(m_currentPath).fileName();
     }
+    const QFontMetrics fm(m_fileName->font());
+    const QString elided = fm.elidedText(displayName, Qt::ElideMiddle, 190);
+    m_fileName->setText(elided);
+    m_fileName->setToolTip(displayName);
     m_fileMeta->setText(m_original.isNull() ? QString()
         : QStringLiteral("%1 × %2").arg(m_original.width()).arg(m_original.height()));
     setWindowTitle(m_original.isNull() ? QStringLiteral("简单图像处理")
-        : m_fileName->text() + QStringLiteral(" — 简单图像处理"));
+        : displayName + QStringLiteral(" — 简单图像处理"));
 }
 
 void MainWindow::updateStatus()

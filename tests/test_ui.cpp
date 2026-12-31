@@ -6,6 +6,7 @@
 #include "ui/cropview.h"
 #include "ui/inspectorpanel.h"
 #include "ui/dialogs.h"
+#include "ui/icons.h"
 #include "core/cropgeometry.h"
 #include "core/shortcuts.h"
 #include "testhelpers.h"
@@ -158,7 +159,8 @@ class TestInspectorAndDialogs : public QObject
 private slots:
     void inspectorStatesAndSignals();
     void inspectorFilterCards();
-    void resizeDialogRatioLock();
+    void iconsRenderFullSize();
+    void inlineResizeControls();
     void exportDialogOptions();
     void helpDialogShortcuts();
 };
@@ -202,18 +204,25 @@ void TestInspectorAndDialogs::inspectorStatesAndSignals()
 void TestInspectorAndDialogs::inspectorFilterCards()
 {
     InspectorPanel p;
+    p.resize(320, 700);
+    p.show();
+    p.setSelectedTab(1);
+    QTest::qWait(50);
     const QImage img = TestHelpers::makeImage(64, 48);
     p.setSourceImage(img);
     const auto cards = p.findChildren<QPushButton *>(QStringLiteral("filterCard"));
     QCOMPARE(cards.size(), 12);
     for (auto *card : cards) {
         auto *thumb = card->findChild<QLabel *>(QStringLiteral("thumb"));
-        QVERIFY(thumb);
-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
-        QVERIFY2(!thumb->pixmap().isNull(), qPrintable(card->text()));
-#else
-        QVERIFY2(thumb->pixmap() && !thumb->pixmap()->isNull(), qPrintable(card->text()));
-#endif
+        auto *name = card->findChild<QLabel *>(QStringLiteral("filterName"));
+        QVERIFY(thumb && name);
+        QCOMPARE(card->size(), QSize(88, 86));
+        // 缩略图与名称不得重叠（避免卡片被样式表压缩高度）
+        QVERIFY2(thumb->geometry().bottom() < name->geometry().top(),
+                 qPrintable(QStringLiteral("%1: thumb %2-%3 name %4-%5")
+                            .arg(card->findChild<QLabel *>(QStringLiteral("filterName"))->text())
+                            .arg(thumb->geometry().top()).arg(thumb->geometry().bottom())
+                            .arg(name->geometry().top()).arg(name->geometry().bottom())));
     }
     QSignalSpy previewSpy(&p, &InspectorPanel::previewRequested);
     for (auto *card : cards) {
@@ -226,21 +235,61 @@ void TestInspectorAndDialogs::inspectorFilterCards()
     QCOMPARE(previewSpy.first().at(0).value<FilterSpec>().kind, FilterKind::Gray);
 }
 
-void TestInspectorAndDialogs::resizeDialogRatioLock()
+void TestInspectorAndDialogs::iconsRenderFullSize()
 {
-    ResizeDialog dlg(QSize(200, 100));
-    auto *w = dlg.findChild<QSpinBox *>();
-    QVERIFY(w);
-    QList<QSpinBox *> spins = dlg.findChildren<QSpinBox *>();
-    QCOMPARE(spins.size(), 2);
-    spins[0]->setValue(400);
-    QCOMPARE(spins[1]->value(), 200);
-    QCOMPARE(dlg.options().size, QSize(400, 200));
-    auto *lock = dlg.findChild<QCheckBox *>();
-    lock->setChecked(false);
-    spins[1]->setValue(333);
-    QCOMPARE(spins[0]->value(), 400);
-    QCOMPARE(dlg.options().size, QSize(400, 333));
+    const QStringList names = {
+        QStringLiteral("undo"), QStringLiteral("redo"), QStringLiteral("compare"),
+        QStringLiteral("close"), QStringLiteral("min"), QStringLiteral("max"),
+        QStringLiteral("adjust"), QStringLiteral("open"), QStringLiteral("filter"),
+        QStringLiteral("crop"), QStringLiteral("export"), QStringLiteral("help")
+    };
+    for (const QString &name : names) {
+        const QPixmap pm = ui::icon(name, Qt::white).pixmap(24, 24);
+        QVERIFY2(!pm.isNull(), qPrintable(name));
+        const QImage img = pm.toImage().convertToFormat(QImage::Format_ARGB32);
+        int minX = img.width(), maxX = -1, minY = img.height(), maxY = -1, count = 0;
+        for (int y = 0; y < img.height(); ++y) {
+            for (int x = 0; x < img.width(); ++x) {
+                if (qAlpha(img.pixel(x, y)) > 32) {
+                    minX = std::min(minX, x); maxX = std::max(maxX, x);
+                    minY = std::min(minY, y); maxY = std::max(maxY, y);
+                    ++count;
+                }
+            }
+        }
+        QVERIFY2(count > 20, qPrintable(name));
+        QVERIFY2(maxX - minX >= 9 || maxY - minY >= 9, qPrintable(name));
+    }
+}
+
+void TestInspectorAndDialogs::inlineResizeControls()
+{
+    InspectorPanel p;
+    p.setDocumentSize(QSize(200, 100));
+    auto *w = p.findChild<QSpinBox *>(QStringLiteral("resizeWidth"));
+    auto *h = p.findChild<QSpinBox *>(QStringLiteral("resizeHeight"));
+    auto *lock = p.findChild<QPushButton *>(QStringLiteral("resizeLockRatio"));
+    auto *apply = p.findChild<QPushButton *>(QStringLiteral("applyResizeButton"));
+    QVERIFY(w && h && lock && apply);
+    QVERIFY(lock->isChecked());
+    QVERIFY(!apply->isEnabled()); // 未修改尺寸时无需应用
+
+    QSignalSpy spy(&p, &InspectorPanel::resizeRequested);
+    w->setValue(400);
+    QCOMPARE(h->value(), 200);
+    QVERIFY(apply->isEnabled());
+    apply->click();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toSize(), QSize(400, 200));
+
+    // 取消锁定后宽高独立
+    lock->click();
+    QVERIFY(!lock->isChecked());
+    h->setValue(333);
+    QCOMPARE(w->value(), 400);
+    apply->click();
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toSize(), QSize(400, 333));
 }
 
 void TestInspectorAndDialogs::exportDialogOptions()
