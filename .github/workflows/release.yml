@@ -227,11 +227,32 @@ jobs:
           done
           windeployqt --release --compiler-runtime --no-translations \
             dist/simple-image-filter/simple-image-filter.exe
+          # 应用以 -fopenmp 编译，windeployqt 不会自动带上 MinGW 的 libgomp
+          MINGW_ROOT="${QT_ROOT_DIR:-$Qt6_DIR}"
+          MINGW_BIN=$(ls -d "$MINGW_ROOT/../../Tools/mingw"*_64/bin 2>/dev/null | head -1)
+          if [ -z "$MINGW_BIN" ]; then
+            MINGW_BIN=$(ls -d /c/Qt/Tools/mingw*_64/bin 2>/dev/null | head -1)
+          fi
+          cp "$MINGW_BIN/libgomp-1.dll" dist/simple-image-filter/
+          ls dist/simple-image-filter
           if command -v 7z >/dev/null 2>&1; then
             (cd dist && 7z a -tzip "simple-image-filter-${VERSION}-windows-x64.zip" "simple-image-filter" >/dev/null)
           else
             powershell -NoProfile -Command "Compress-Archive -Path 'dist/simple-image-filter' -DestinationPath 'dist/simple-image-filter-${VERSION}-windows-x64.zip' -Force"
           fi
+
+      - name: Smoke test packaged app
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          powershell -NoProfile -Command '
+            $p = Start-Process -FilePath "dist\simple-image-filter\simple-image-filter.exe" -PassThru
+            Start-Sleep -Seconds 3
+            if ($p.HasExited) { Write-Output ("EARLY_EXIT " + $p.ExitCode); exit 1 }
+            Stop-Process -Id $p.Id -Force
+            Write-Output "SMOKE_OK"
+          '
 
       - name: Build NSIS installer
         shell: bash
