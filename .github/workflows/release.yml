@@ -220,7 +220,7 @@ jobs:
         run: |
           VERSION="${{ steps.ver.outputs.version }}"
           mkdir -p dist/simple-image-filter/translations
-          cp build-app/release/simple-image-filter.exe dist/simple-image-filter/
+          cp build-app/src/release/simple-image-filter.exe dist/simple-image-filter/
           cp src/icon/256x256/simple-image-filter.png dist/simple-image-filter/
           for ts in src/translations/*.ts; do
             lrelease "$ts" -qm "dist/simple-image-filter/translations/$(basename "${ts%.ts}").qm" >/dev/null
