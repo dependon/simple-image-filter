@@ -287,6 +287,7 @@ InspectorPanel::InspectorPanel(QWidget *parent)
     buildAdjustTab();
     buildFilterTab();
     buildCropTab();
+    buildLocalTab();
     connect(m_tabs, &QTabWidget::currentChanged, this, &InspectorPanel::tabChanged);
 }
 
@@ -716,6 +717,76 @@ void InspectorPanel::buildCropTab()
         emit resizeRequested(target, smooth);
     });
     updateResizeButton();
+}
+
+void InspectorPanel::buildLocalTab()
+{
+    auto *scroll = new QScrollArea(this);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    auto *page = new QWidget(scroll);
+    auto *lay = new QVBoxLayout(page);
+    lay->setContentsMargins(18, 16, 18, 16);
+    lay->setSpacing(10);
+    scroll->setWidget(page);
+    m_tabs->addTab(scroll, QStringLiteral("局部"));
+
+    auto descLabel = [page](const QString &text) {
+        auto *l = new QLabel(text, page);
+        l->setWordWrap(true);
+        l->setStyleSheet(QStringLiteral("color: #8F9AAB; font-size: 11px; line-height: 1.65;"));
+        return l;
+    };
+    auto tagLabel = [page](const QString &text) {
+        auto *l = new QLabel(text, page);
+        l->setWordWrap(true);
+        l->setStyleSheet(QStringLiteral("color: #6F8FC4; font-size: 10px;"));
+        return l;
+    };
+    auto divider = [page]() {
+        auto *line = new QFrame(page);
+        line->setFixedHeight(1);
+        line->setStyleSheet(QStringLiteral("background: #2C323C; border: 0;"));
+        return line;
+    };
+
+    // 局部调整
+    lay->addWidget(sectionLabel(QStringLiteral("局部调整 · 蒙版"), page));
+    lay->addWidget(descLabel(QStringLiteral("用画笔、线性渐变或径向渐变圈定范围，只对圈选区域做模糊、马赛克、提亮/压暗、饱和度、冷暖、锐化或局部黑白。")));
+    lay->addWidget(tagLabel(QStringLiteral("画笔 / 线性渐变 / 径向渐变 · 反转蒙版 · 可调强度与羽化")));
+    auto *localBtn = primaryButton(QStringLiteral("打开局部调整"), page);
+    localBtn->setObjectName(QStringLiteral("openLocalAdjust"));
+    lay->addWidget(localBtn);
+
+    lay->addSpacing(2);
+    lay->addWidget(divider());
+    lay->addSpacing(2);
+
+    // 消除修复
+    lay->addWidget(sectionLabel(QStringLiteral("消除修复"), page));
+    lay->addWidget(descLabel(QStringLiteral("涂抹要去掉的物体、水印或污点：污点修复平滑扩散，适合小瑕疵；内容识别会从周围纹理复制填充，适合物体和水印。")));
+    lay->addWidget(tagLabel(QStringLiteral("污点修复 · 内容识别消除")));
+    auto *repairBtn = primaryButton(QStringLiteral("打开消除修复"), page);
+    repairBtn->setObjectName(QStringLiteral("openRepair"));
+    lay->addWidget(repairBtn);
+
+    lay->addSpacing(2);
+    lay->addWidget(divider());
+    lay->addSpacing(2);
+
+    // 文档透视校正
+    lay->addWidget(sectionLabel(QStringLiteral("文档透视校正"), page));
+    lay->addWidget(descLabel(QStringLiteral("拖动四个角对齐纸张边缘，把斜拍的文档拉正为矩形；可同时套用「扫描件·增强」或「扫描件·黑白」，一步得到扫描效果。")));
+    lay->addWidget(tagLabel(QStringLiteral("四点透视校正 · 可选扫描增强 / 黑白")));
+    auto *perspBtn = primaryButton(QStringLiteral("打开透视校正"), page);
+    perspBtn->setObjectName(QStringLiteral("openPerspective"));
+    lay->addWidget(perspBtn);
+
+    lay->addStretch();
+
+    connect(localBtn, &QPushButton::clicked, this, &InspectorPanel::localAdjustRequested);
+    connect(repairBtn, &QPushButton::clicked, this, &InspectorPanel::repairRequested);
+    connect(perspBtn, &QPushButton::clicked, this, &InspectorPanel::perspectiveRequested);
 }
 
 void InspectorPanel::updateParamLabel(Param &param, int value)

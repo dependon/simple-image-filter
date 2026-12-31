@@ -171,14 +171,14 @@ void TestInspectorAndDialogs::inspectorStatesAndSignals()
     InspectorPanel p;
     auto *tabs = p.findChild<QTabWidget *>();
     QVERIFY(tabs);
-    QCOMPARE(tabs->count(), 3);
+    QCOMPARE(tabs->count(), 4);
     p.setEnabledEditing(false);
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < tabs->count(); ++i) {
         QVERIFY(!tabs->isTabEnabled(i));
         QVERIFY(!tabs->widget(i)->isEnabled());
     }
     p.setEnabledEditing(true);
-    for (int i = 0; i < 3; ++i) QVERIFY(tabs->isTabEnabled(i));
+    for (int i = 0; i < tabs->count(); ++i) QVERIFY(tabs->isTabEnabled(i));
 
     QSignalSpy previewSpy(&p, &InspectorPanel::previewRequested);
     QSignalSpy commitSpy(&p, &InspectorPanel::commitRequested);

@@ -6,6 +6,7 @@
 #include "canvaswidget.h"
 #include "inspectorpanel.h"
 #include "dialogs.h"
+#include "localdialogs.h"
 #include "core/shortcuts.h"
 #include "core/imageio.h"
 #include "core/undocontroller.h"
@@ -250,16 +251,19 @@ void MainWindow::buildUi()
     auto *railAdjust = makeRail(QStringLiteral("adjust"), QStringLiteral("调整"), true);
     auto *railFilter = makeRail(QStringLiteral("filter"), QStringLiteral("滤镜"), true);
     auto *railCrop = makeRail(QStringLiteral("crop"), QStringLiteral("裁剪"), true);
+    auto *railLocal = makeRail(QStringLiteral("local"), QStringLiteral("局部"), true);
     m_railExport = makeRail(QStringLiteral("export"), QStringLiteral("导出"), false);
     m_railGroup = new QButtonGroup(this);
     m_railGroup->addButton(railAdjust, 0);
     m_railGroup->addButton(railFilter, 1);
     m_railGroup->addButton(railCrop, 2);
+    m_railGroup->addButton(railLocal, 3);
     railAdjust->setChecked(true);
     railLay->addWidget(m_railOpen);
     railLay->addWidget(railAdjust);
     railLay->addWidget(railFilter);
     railLay->addWidget(railCrop);
+    railLay->addWidget(railLocal);
     auto *railSep = new QLabel(rail);
     railSep->setObjectName(QStringLiteral("separator"));
     railSep->setFixedSize(36, 1);
@@ -419,9 +423,9 @@ void MainWindow::buildUi()
     // 属性面板交互连接
     connect(m_inspector, &InspectorPanel::tabChanged, this, [this](int idx) {
         if (auto *b = m_railGroup->button(idx)) b->setChecked(true);
-        if (idx == 2) flushInspectorSession(); // 裁剪前先落定/还原属性面板的未提交预览
+        if (idx == 2 || idx == 3) flushInspectorSession(); // 裁剪/局部工具前先落定/还原属性面板的未提交预览
         static const QStringList names = {
-            QStringLiteral("基础调整"), QStringLiteral("滤镜"), QStringLiteral("裁剪")
+            QStringLiteral("基础调整"), QStringLiteral("滤镜"), QStringLiteral("裁剪"), QStringLiteral("局部")
         };
         m_crumb->setText(QStringLiteral("工作台 / <b>%1</b>").arg(
             idx >= 0 && idx < names.size() ? names.at(idx) : QStringLiteral("编辑")));
@@ -508,6 +512,42 @@ void MainWindow::buildUi()
         if (dlg.exec() == QDialog::Accepted) {
             const QImage result = dlg.croppedImage();
             if (!result.isNull()) commitImage(result, QStringLiteral("裁剪画面"));
+        }
+    });
+    connect(m_inspector, &InspectorPanel::localAdjustRequested, this, [this] {
+        if (m_committed.isNull()) return;
+        flushInspectorSession();
+        LocalAdjustDialog dlg(m_committed, this);
+        if (dlg.exec() == QDialog::Accepted) {
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            const QImage result = dlg.applyTo(m_committed);
+            QApplication::restoreOverrideCursor();
+            if (!result.isNull() && result != m_committed)
+                commitImage(result, QStringLiteral("局部调整"));
+        }
+    });
+    connect(m_inspector, &InspectorPanel::repairRequested, this, [this] {
+        if (m_committed.isNull()) return;
+        flushInspectorSession();
+        RepairDialog dlg(m_committed, this);
+        if (dlg.exec() == QDialog::Accepted) {
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            const QImage result = dlg.applyTo(m_committed);
+            QApplication::restoreOverrideCursor();
+            if (!result.isNull() && result != m_committed)
+                commitImage(result, QStringLiteral("消除修复"));
+        }
+    });
+    connect(m_inspector, &InspectorPanel::perspectiveRequested, this, [this] {
+        if (m_committed.isNull()) return;
+        flushInspectorSession();
+        PerspectiveDialog dlg(m_committed, this);
+        if (dlg.exec() == QDialog::Accepted) {
+            QApplication::setOverrideCursor(Qt::WaitCursor);
+            const QImage result = dlg.applyTo(m_committed);
+            QApplication::restoreOverrideCursor();
+            if (!result.isNull() && result != m_committed)
+                commitImage(result, QStringLiteral("透视校正"));
         }
     });
     connect(m_inspector, &InspectorPanel::resizeRequested, this,

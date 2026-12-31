@@ -182,6 +182,8 @@ QString svgData(const QString &name, const QColor &color)
          QStringLiteral("<circle cx='12' cy='12' r='9'/><path d='M12 3v18M3 12h18'/><path d='M5.6 5.6l12.8 12.8'/>")},
         {QStringLiteral("crop"),
          QStringLiteral("<path d='M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4'/><rect x='7' y='7' width='10' height='10'/>")},
+        {QStringLiteral("local"),
+         QStringLiteral("<path d='M4 20l1-4L15 6l3 3L8 19l-4 1z'/><path d='M13 8l3 3'/><path d='M4 20l4-1'/>")},
         {QStringLiteral("export"),
          QStringLiteral("<path d='M12 4v12M8 12l4 4 4-4'/><path d='M4 17v3h16v-3'/>")},
         {QStringLiteral("undo"),   QStringLiteral("<path d='M9 7L4 12l5 5'/><path d='M4 12h9c3.9 0 7 3.1 7 7'/>")},

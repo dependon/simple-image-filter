@@ -230,4 +230,20 @@ void TestMainWindowFlow::railSyncsTabs()
         }
     }
     QVERIFY(crumbOk);
+
+    // 新增的「局部」标签同样与左侧工具轨同步，且面包屑无乱码
+    for (auto *b : w.findChildren<QToolButton *>()) {
+        if (b->text() == QStringLiteral("局部")) {
+            b->click();
+            break;
+        }
+    }
+    QCOMPARE(inspector->selectedTab(), 3);
+    bool localCrumbOk = false;
+    for (auto *l : w.findChildren<QLabel *>()) {
+        const QString text = l->text();
+        if (text.contains(QStringLiteral("工作台")) && text.contains(QStringLiteral("局部")))
+            localCrumbOk = true;
+    }
+    QVERIFY(localCrumbOk);
 }

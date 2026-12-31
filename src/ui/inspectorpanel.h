@@ -48,6 +48,9 @@ signals:
     void flipRequested(Qt::Orientation orientation);
     void cropDialogRequested(double aspectRatio, CropShape outputShape);
     void resizeRequested(const QSize &size, bool smooth);
+    void localAdjustRequested();
+    void repairRequested();
+    void perspectiveRequested();
     void tabChanged(int index);
 
 private:
@@ -62,6 +65,7 @@ private:
     void buildAdjustTab();
     void buildFilterTab();
     void buildCropTab();
+    void buildLocalTab();
     void updateParamLabel(Param &param, int value);
     void refreshFilterThumbnails();
     void refreshFilterSelection();

@@ -78,8 +78,8 @@ QSlider::handle:horizontal {
 QSlider::handle:horizontal:disabled { background: %7; border-color: %9; }
 QTabWidget::pane { border: 0; background: %2; }
 QTabBar::tab {
-    background: transparent; color: %7; padding: 11px 8px;
-    border-bottom: 2px solid transparent; font-size: 13px; min-width: 84px;
+    background: transparent; color: %7; padding: 11px 4px;
+    border-bottom: 2px solid transparent; font-size: 13px; min-width: 60px;
 }
 QTabBar::tab:selected { color: #FFFFFF; font-weight: 600; border-bottom-color: %5; }
 QTabBar::tab:hover:!selected { color: %4; }

@@ -61,6 +61,7 @@ SOURCES += \
     core/undocontroller.cpp \
     core/filterpipeline.cpp \
     core/filterlibrary.cpp \
+    core/localedit.cpp \
     core/cropgeometry.cpp \
     core/imageio.cpp \
     ui/theme.cpp \
@@ -69,6 +70,8 @@ SOURCES += \
     ui/inspectorpanel.cpp \
     ui/dialogs.cpp \
     ui/cropview.cpp \
+    ui/localviews.cpp \
+    ui/localdialogs.cpp \
     ui/mainwindow.cpp \
 
 HEADERS += \
@@ -78,6 +81,7 @@ HEADERS += \
     core/undocontroller.h \
     core/filterpipeline.h \
     core/filterlibrary.h \
+    core/localedit.h \
     core/cropgeometry.h \
     core/imageio.h \
     ui/theme.h \
@@ -86,6 +90,8 @@ HEADERS += \
     ui/inspectorpanel.h \
     ui/dialogs.h \
     ui/cropview.h \
+    ui/localviews.h \
+    ui/localdialogs.h \
     ui/mainwindow.h \
 
 # 在 qmake 阶段生成 .qm（所有平台），满足安装与便携包需要

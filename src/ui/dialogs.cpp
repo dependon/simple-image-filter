@@ -51,8 +51,9 @@ QPushButton *primary(const QString &text, QWidget *parent)
 QDialogButtonBox *footer(QWidget *parent)
 {
     auto *bb = new QDialogButtonBox(parent);
-    bb->setStandardButtons(QDialogButtonBox::Cancel);
-    bb->button(QDialogButtonBox::Cancel)->setText(QStringLiteral("取消"));
+    // 用自定义按钮，避免系统语言/翻译导致标准按钮文字显示为 “Cancel”
+    auto *cancel = bb->addButton(QStringLiteral("取消"), QDialogButtonBox::RejectRole);
+    cancel->setAutoDefault(false);
     return bb;
 }
 
