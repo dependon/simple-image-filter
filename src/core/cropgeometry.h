@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 裁剪几何纯逻辑（无界面依赖，便于全功能单元测试）：
  * 选区约束、比例锁定、手柄缩放、坐标映射、矩形/椭圆蒙版输出。

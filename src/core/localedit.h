@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 局部编辑内核：蒙版（画笔由界面层维护 / 线性渐变 / 径向渐变）、局部效果混合、
  * 污点修复与内容识别消除、四点透视校正。全部函数只依赖 QImage，便于单元测试。

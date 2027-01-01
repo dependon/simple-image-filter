@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 快捷键单一数据源：主窗口绑定与帮助面板均读取此处，避免文档与实际不一致。
  */

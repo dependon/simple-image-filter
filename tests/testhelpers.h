@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  */
 #ifndef TESTHELPERS_H
 #define TESTHELPERS_H

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * DocAligner（lcnet100）文档四角自动检测：ncnn 本地推理，输出归一化四角
  * （左上、右上、右下、左下），可直接预填到透视校正视图中。

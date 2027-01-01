@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 交互式裁剪画布：拖拽选区、8 手柄缩放、比例锁定、三分线、矩形/椭圆蒙版。
  */

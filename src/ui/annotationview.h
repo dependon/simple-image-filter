@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 标注交互画布：显示底图 + 标注对象，支持 10 种工具（选择/画笔/高亮笔/橡皮擦/
  * 直线/箭头/矩形/圆角矩形/椭圆/文字）、选中移动缩放删除、文字内联输入、对象级撤销重做。

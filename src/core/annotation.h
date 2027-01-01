@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 标注与涂鸦：对象模型、渲染、命中测试、变换与橡皮擦。
  * 纯数据 + QPainter，不依赖任何 UI 控件，便于单元测试与导出合成。

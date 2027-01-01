@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 设计 Token 与全局 QSS：对应 design/simple-image-filter-redesign.html 的 F05 画板。
  */

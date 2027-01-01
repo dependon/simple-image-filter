@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 滤镜库：统一登记所有内置滤镜预设（分类、名称、算法实现）。
  * 早期版本只有 12 个预设，现已扩充为扫描件 / 人像 / 风光 / 风格 / 光学模拟 / 特效 / 黑白

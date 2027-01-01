@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * AI 超清放大：内置 Real-ESRGAN general-x4v3（SRVGGNetCompact）ncnn 模型，
  * 本地 CPU 分块推理，4× 原生放大；2× 由 4× 结果高质量降采样得到。

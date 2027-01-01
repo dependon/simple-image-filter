@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 新版主窗口：标题栏 + 左侧工具轨 + 中央画布 + 右侧属性面板 + 底部状态栏。
  */

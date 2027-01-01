@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * AI 智能消除：内置 MI-GAN 512（Places2）ncnn 模型，本地 CPU 推理。
  * 输入为原图与灰度蒙版（255 = 待消除区域），按 512×512 瓦片推理并羽化合成；

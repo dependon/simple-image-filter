@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 统一线性图标：内置轻量 SVG 子集解析 + QPainter 绘制，
  * 不依赖 QtSvg 模块（无 DTK / 精简 Qt 环境也能编译）。

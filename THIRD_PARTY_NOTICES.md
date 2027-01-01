@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-本项目（simple-image-filter）自身以 GPL-3.0-or-later 发布，并包含以下第三方组件：
+本项目（simple-image-filter）自身以 MIT 许可发布（见根目录 `LICENSE`），并包含以下第三方组件（各自许可不变）：
 
 ## ncnn
 

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 单一画布：棋盘格背景、锚点缩放、适应窗口、原图分割对比、Drop 阶段安全加载。
  */

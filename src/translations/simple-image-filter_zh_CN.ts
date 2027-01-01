@@ -312,8 +312,8 @@
     <context>
         <name>QObject</name>
         <message>
-            <source>&lt;a href='https://github.com/dependon/simple-image-filter/'>github/simple-image-filter&lt;/a>&lt;br/>&lt;span style='font-size:12pt;'>mail: liuminghang0821@gmail.com&lt;/span>&lt;br/>&lt;br/>Published under GPL V3</source>
-            <translation type="vanished">&lt;a href='https://github.com/dependon/simple-image-filter/'>github/simple-image-filter&lt;/a>&lt;br/>&lt;span style='font-size:12pt;'>mail: liuminghang0821@qq.com&lt;/span>&lt;br/>&lt;br/>Published under GPL V3</translation>
+            <source>&lt;a href='https://github.com/dependon/simple-image-filter/'>github/simple-image-filter&lt;/a>&lt;br/>&lt;span style='font-size:12pt;'>mail: liuminghang0821@gmail.com&lt;/span>&lt;br/>&lt;br/>Released under the MIT license</source>
+            <translation type="vanished">&lt;a href='https://github.com/dependon/simple-image-filter/'>github/simple-image-filter&lt;/a>&lt;br/>&lt;span style='font-size:12pt;'>mail: liuminghang0821@qq.com&lt;/span>&lt;br/>&lt;br/>Released under the MIT license</translation>
         </message>
         <message>
             <location filename="../main.cpp" line="60"/>

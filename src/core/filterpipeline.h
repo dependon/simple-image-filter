@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 滤镜管线：独立工作线程池，按任务编号仲裁，只接受最新请求的结果；
  * 所有预览都基于「已提交图像」计算，避免连续拖动滑杆导致效果层层叠加。

@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 右侧属性面板：调整 / 滤镜 / 裁剪 三标签，替代旧版悬浮栏与右键多级菜单。
  */

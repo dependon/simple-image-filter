@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 滤镜实现。所有预设统一接收 ARGB32 图像并返回同尺寸图像，不改变 alpha 通道；
  * 像素循环基于 scanLine 指针与预计算 LUT，模糊/光晕使用可分离盒式模糊（O(N)），

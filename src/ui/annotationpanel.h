@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 右侧「标注」页：工具网格、色板、粗细/橡皮大小、填充、文字选项、对象列表、清空/合并。
  * 纯受控视图：所有状态来自 AnnotationView，操作直接调用其槽。

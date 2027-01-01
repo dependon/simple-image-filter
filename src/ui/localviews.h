@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2020 ~ 2022 LiuMingHang.
- * SPDX-License-Identifier: GPL-3.0-or-later
+ * SPDX-License-Identifier: MIT
  *
  * 局部编辑相关的交互画布：局部调整（画笔 / 线性渐变 / 径向渐变）、消除修复涂抹、文档透视四角。
  */

@@ -4,7 +4,7 @@ Name:           simple-image-filter
 Version:        %{_version}
 Release:        1.el7
 Summary:        Simple image processing tool
-License:        GPLv3+
+License:        MIT
 URL:            https://gitee.com/liuminghang/simple-image-filter
 Source0:        %{name}-%{version}.tar.gz
 
