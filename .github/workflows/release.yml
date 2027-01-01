@@ -351,5 +351,6 @@ jobs:
             | Windows x64（安装包） | `simple-image-filter-${{ steps.ver.outputs.version }}-windows-x64-setup.exe` |
           files: dist/*
           fail_on_unmatched_files: true
+          make_latest: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
