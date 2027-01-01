@@ -476,7 +476,12 @@ QString effectName(LocalEffect effect)
 
 QString repairName(RepairMode mode)
 {
-    return mode == RepairMode::Heal ? QStringLiteral("污点修复") : QStringLiteral("内容识别消除");
+    switch (mode) {
+    case RepairMode::Heal: return QStringLiteral("污点修复");
+    case RepairMode::ContentAware: return QStringLiteral("内容识别消除");
+    case RepairMode::AiInpaint: return QStringLiteral("AI 智能消除");
+    }
+    return QStringLiteral("内容识别消除");
 }
 
 QImage linearMask(const QSize &size, const QPointF &startN, const QPointF &endN, bool invert)

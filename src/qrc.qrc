@@ -14,5 +14,7 @@
         <file>models/docaligner_lcnet100.bin</file>
         <file>models/realesr_general_x4v3.param</file>
         <file>models/realesr_general_x4v3.bin</file>
+        <file>models/migan512.param</file>
+        <file>models/migan512.bin</file>
     </qresource>
 </RCC>

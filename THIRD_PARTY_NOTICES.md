@@ -22,3 +22,11 @@
   （由社区 ONNX 导出转换，来源与校验值见 `tools/ai/realesrgan/README.md`）
 - 许可：BSD-3-Clause（代码与权重）
 - 用途：裁剪页「AI 超清放大」本地 CPU 超分辨率（2× / 4×）
+
+## MI-GAN 512（AI 智能消除模型）
+
+- 项目：<https://github.com/Picsart-AI-Research/MI-GAN>（ICCV 2023，`migan.onnx` 来自 <https://huggingface.co/imagingforgood/mi-gan-512-onnx>）
+- 模型文件：`migan512.param` / `migan512.bin`（由原始 ONNX 简化并经 pnnx 转换，来源、校验值与数值对比见 `tools/ai/migan/README.md`）
+- 许可：MIT（代码与权重，`LICENSE-WEIGHTS`）
+- **数据条款提示**：该模型使用 Places2 数据集训练，Places2 的使用条款限定为非商业研究与教育用途。若将本功能用于商业产品，请自行评估并确认数据集条款的适用性。
+- 用途：局部「消除修复」中的「AI 智能消除」模式，本地 CPU 512×512 分块推理

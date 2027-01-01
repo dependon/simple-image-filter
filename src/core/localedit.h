@@ -48,7 +48,7 @@ QImage effectLayer(const QImage &base, LocalEffect effect, int strength);
 QImage blendMasked(const QImage &base, const QImage &effect, const QImage &mask, int strength);
 QImage applyLocal(const QImage &base, const QImage &mask, LocalEffect effect, int strength);
 
-enum class RepairMode { Heal, ContentAware };
+enum class RepairMode { Heal, ContentAware, AiInpaint };
 QString repairName(RepairMode mode);
 QImage repair(const QImage &base, const QImage &maskGray, RepairMode mode);
 

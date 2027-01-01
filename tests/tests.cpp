@@ -16,6 +16,7 @@ extern QObject *g_tAnnotation;
 extern QObject *g_tAnnotationUi;
 extern QObject *g_tDocAligner;
 extern QObject *g_tSuperRes;
+extern QObject *g_tMigan;
 extern QObject *g_tShortcuts;
 extern QObject *g_tCropGeom;
 extern QObject *g_tImageIO;
@@ -42,6 +43,7 @@ int main(int argc, char *argv[])
     RUN_SUITE(g_tAnnotationUi);
     RUN_SUITE(g_tDocAligner);
     RUN_SUITE(g_tSuperRes);
+    RUN_SUITE(g_tMigan);
     RUN_SUITE(g_tShortcuts);
     RUN_SUITE(g_tCropGeom);
     RUN_SUITE(g_tImageIO);

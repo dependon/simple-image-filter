@@ -31,6 +31,7 @@ SOURCES += \
     ../src/core/aimodels.cpp \
     ../src/core/docaligner.cpp \
     ../src/core/superres.cpp \
+    ../src/core/migan.cpp \
     ../src/core/cropgeometry.cpp \
     ../src/core/imageio.cpp \
     ../src/ui/theme.cpp \
@@ -53,6 +54,7 @@ SOURCES += \
     test_annotationui.cpp \
     test_docaligner.cpp \
     test_superres.cpp \
+    test_migan.cpp \
     test_shortcuts.cpp \
     test_cropgeometry.cpp \
     test_imageio.cpp \
@@ -71,6 +73,7 @@ HEADERS += \
     ../src/core/aimodels.h \
     ../src/core/docaligner.h \
     ../src/core/superres.h \
+    ../src/core/migan.h \
     ../src/core/cropgeometry.h \
     ../src/core/imageio.h \
     ../src/ui/theme.h \

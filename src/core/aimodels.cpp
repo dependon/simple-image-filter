@@ -16,6 +16,8 @@ QStringList builtinModels()
         QStringLiteral("docaligner_lcnet100.bin"),
         QStringLiteral("realesr_general_x4v3.param"),
         QStringLiteral("realesr_general_x4v3.bin"),
+        QStringLiteral("migan512.param"),
+        QStringLiteral("migan512.bin"),
     };
 }
 

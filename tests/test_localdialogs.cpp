@@ -152,7 +152,11 @@ void TestLocalDialogs::repairDialogRemovesSpot()
     view->setBrushSize(40);
     view->paintBrushAt(QPointF(0.5, 0.5));
     QVERIFY(view->hasMaskContent());
-    QCOMPARE(dlg.mode(), LocalEdit::RepairMode::ContentAware); // 默认内容识别
+    QCOMPARE(dlg.mode(), LocalEdit::RepairMode::AiInpaint); // 默认 AI 智能消除
+    auto *mode = dlg.findChild<QComboBox *>(QStringLiteral("repairMode"));
+    QVERIFY(mode);
+    mode->setCurrentIndex(mode->findData(static_cast<int>(LocalEdit::RepairMode::ContentAware)));
+    QCOMPARE(dlg.mode(), LocalEdit::RepairMode::ContentAware);
 
     const QImage out = dlg.applyTo(img);
     QCOMPARE(out.size(), img.size());
@@ -162,8 +166,6 @@ void TestLocalDialogs::repairDialogRemovesSpot()
     QCOMPARE(out.pixel(3, 3), img.pixel(3, 3));
 
     // 切换污点修复同样可以工作
-    auto *mode = dlg.findChild<QComboBox *>(QStringLiteral("repairMode"));
-    QVERIFY(mode);
     mode->setCurrentIndex(0);
     QCOMPARE(dlg.mode(), LocalEdit::RepairMode::Heal);
     const QImage healed = dlg.applyTo(img);

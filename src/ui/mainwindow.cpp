@@ -559,13 +559,46 @@ void MainWindow::buildUi()
         if (m_committed.isNull()) return;
         flushInspectorSession();
         RepairDialog dlg(m_committed, this);
-        if (dlg.exec() == QDialog::Accepted) {
-            QApplication::setOverrideCursor(Qt::WaitCursor);
-            const QImage result = dlg.applyTo(m_committed);
+        if (dlg.exec() != QDialog::Accepted)
+            return;
+        if (dlg.isAiMode()) {
+            QProgressDialog prog(QStringLiteral("准备 AI 智能消除…"), QStringLiteral("取消"), 0, 0, this);
+            prog.setWindowTitle(QStringLiteral("AI 智能消除"));
+            prog.setWindowModality(Qt::WindowModal);
+            prog.setMinimumDuration(0);
+            prog.setAutoClose(false);
+            prog.setAutoReset(false);
+            prog.setValue(0);
+            prog.show();
+            QApplication::setOverrideCursor(Qt::BusyCursor);
+            const QImage result = dlg.applyTo(
+                m_committed, [&prog](int done, int total) {
+                    if (done == 0)
+                        prog.setMaximum(std::max(1, total));
+                    prog.setValue(done);
+                    prog.setLabelText(done >= total
+                        ? QStringLiteral("正在合成结果…")
+                        : QStringLiteral("AI 智能消除中… 已处理 %1 / %2 块").arg(done).arg(total));
+                    QCoreApplication::processEvents();
+                    return !prog.wasCanceled();
+                });
             QApplication::restoreOverrideCursor();
+            prog.close();
+            if (prog.wasCanceled())
+                return;
+            if (!dlg.aiError().isEmpty()) {
+                QMessageBox::warning(this, QStringLiteral("AI 智能消除失败"), dlg.aiError());
+                return;
+            }
             if (!result.isNull() && result != m_committed)
-                commitImage(result, QStringLiteral("消除修复"));
+                commitImage(result, QStringLiteral("AI 智能消除"));
+            return;
         }
+        QApplication::setOverrideCursor(Qt::WaitCursor);
+        const QImage result = dlg.applyTo(m_committed);
+        QApplication::restoreOverrideCursor();
+        if (!result.isNull() && result != m_committed)
+            commitImage(result, QStringLiteral("消除修复"));
     });
     connect(m_inspector, &InspectorPanel::perspectiveRequested, this, [this] {
         if (m_committed.isNull()) return;

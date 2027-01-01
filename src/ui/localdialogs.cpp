@@ -5,6 +5,7 @@
 #include "localdialogs.h"
 #include "core/docaligner.h"
 #include "core/filterpipeline.h"
+#include "core/migan.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -315,7 +316,9 @@ RepairDialog::RepairDialog(const QImage &image, QWidget *parent)
                     static_cast<int>(LocalEdit::RepairMode::Heal));
     m_mode->addItem(QStringLiteral("内容识别消除（纹理复制 · 适合物体/水印）"),
                     static_cast<int>(LocalEdit::RepairMode::ContentAware));
-    m_mode->setCurrentIndex(1);
+    m_mode->addItem(QStringLiteral("AI 智能消除（MI-GAN 本地模型 · 适合去物体/路人）"),
+                    static_cast<int>(LocalEdit::RepairMode::AiInpaint));
+    m_mode->setCurrentIndex(2);
     side->addWidget(m_mode);
     m_modeHint = dimLabel(QString(), sideWrap);
     side->addWidget(m_modeHint);
@@ -339,7 +342,7 @@ RepairDialog::RepairDialog(const QImage &image, QWidget *parent)
     clearBtn->setCursor(Qt::PointingHandCursor);
     side->addWidget(clearBtn);
 
-    auto *note = dimLabel(QStringLiteral("红色区域会被修复。内容识别会从周围寻找相似纹理复制填充，适合背景有一定纹理的物体/水印；大块纯色或复杂结构可能需要多试几次或换用污点修复。"), sideWrap);
+    auto *note = dimLabel(QStringLiteral("红色区域会被修复。AI 智能消除使用内置 MI-GAN 512 模型在本地生成周围内容，适合物体、路人、纯色背景；大图按 512×512 分块推理，可随时取消。"), sideWrap);
     side->addWidget(note);
     side->addStretch();
     body->addWidget(sideWrap);
@@ -351,18 +354,28 @@ RepairDialog::RepairDialog(const QImage &image, QWidget *parent)
     bb->addButton(apply, QDialogButtonBox::AcceptRole);
     root->addWidget(bb);
 
-    m_modeHint->setText(QStringLiteral("在图片上涂抹要消除的区域，面积越小、周围纹理越一致，修复越自然。"));
+    auto updateModeHint = [this]() {
+        switch (mode()) {
+        case LocalEdit::RepairMode::Heal:
+            m_modeHint->setText(QStringLiteral("平滑扩散：用周围像素渐变填充，适合痘印、灰尘、小划痕等小面积修补。"));
+            break;
+        case LocalEdit::RepairMode::ContentAware:
+            m_modeHint->setText(QStringLiteral("内容识别：从周围寻找相似纹理复制填充，适合去物体、去水印、去路人；面积越小越自然。"));
+            break;
+        case LocalEdit::RepairMode::AiInpaint:
+            m_modeHint->setText(QStringLiteral("AI 智能消除：本地 MI-GAN 模型重建涂抹区域，适合较大物体、路人与纯色背景；512×512 分块推理，耗时数秒/块。"));
+            break;
+        }
+    };
+    updateModeHint();
 
     connect(sizeSlider, &QSlider::valueChanged, this, [this, sizeValue](int v) {
         sizeValue->setText(QStringLiteral("%1 px").arg(v));
         m_view->setBrushSize(v);
     });
     connect(clearBtn, &QPushButton::clicked, m_view, &RepairView::clearMask);
-    connect(m_mode, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
-        m_modeHint->setText(mode() == LocalEdit::RepairMode::Heal
-            ? QStringLiteral("平滑扩散：用周围像素渐变填充，适合痘印、灰尘、小划痕等小面积修补。")
-            : QStringLiteral("内容识别：从周围寻找相似纹理复制填充，适合去物体、去水印、去路人；面积越小越自然。"));
-    });
+    connect(m_mode, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [updateModeHint](int) { updateModeHint(); });
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
 }
@@ -375,11 +388,24 @@ LocalEdit::RepairMode RepairDialog::mode() const
 
 QImage RepairDialog::applyTo(const QImage &base) const
 {
+    return applyTo(base, std::function<bool(int, int)>());
+}
+
+QImage RepairDialog::applyTo(const QImage &base,
+                             const std::function<bool(int, int)> &progress) const
+{
+    m_aiError.clear();
     if (base.isNull() || !m_view || !m_view->hasMaskContent())
         return base;
     const QImage mask = m_view->maskForSize(base.size());
     if (mask.isNull())
         return base;
+    if (mode() == LocalEdit::RepairMode::AiInpaint) {
+        const MiganResult res = MiganInpaint::instance().inpaint(base, mask, MiganOptions(), progress);
+        if (!res.ok && !res.cancelled)
+            m_aiError = res.error;
+        return res.ok ? res.image : base;
+    }
     return LocalEdit::repair(base, mask, mode());
 }
 

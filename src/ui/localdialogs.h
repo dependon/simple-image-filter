@@ -13,6 +13,8 @@
 #include <QDialog>
 #include <QImage>
 
+#include <functional>
+
 class QComboBox;
 class QLabel;
 class QPushButton;
@@ -46,13 +48,18 @@ public:
     explicit RepairDialog(const QImage &image, QWidget *parent = nullptr);
 
     QImage applyTo(const QImage &base) const;
+    // progress 仅在 AI 智能消除模式下生效，返回 false 表示取消
+    QImage applyTo(const QImage &base, const std::function<bool(int, int)> &progress) const;
     RepairView *view() const { return m_view; }
     LocalEdit::RepairMode mode() const;
+    bool isAiMode() const { return mode() == LocalEdit::RepairMode::AiInpaint; }
+    QString aiError() const { return m_aiError; }
 
 private:
     RepairView *m_view = nullptr;
     QComboBox *m_mode = nullptr;
     QLabel *m_modeHint = nullptr;
+    mutable QString m_aiError;
 };
 
 class PerspectiveDialog : public QDialog

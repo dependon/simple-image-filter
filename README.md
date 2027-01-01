@@ -20,7 +20,7 @@
 - **AI 超清放大**（裁剪标签）：内置 Real-ESRGAN general-x4v3 小模型，本地 CPU 分块推理，支持 2× / 4×；输出超限时禁用并提示，过程可取消，结果可一步撤销
 - **局部编辑**（左侧「局部」标签）：
   - **局部调整**：画笔 / 线性渐变 / 径向渐变蒙版，支持羽化、反转蒙版、橡皮擦；局部效果含模糊、马赛克、提亮、压暗、增饱和、降饱和、暖色、冷色、锐化、局部黑白，实时预览并作为一步撤销
-  - **消除修复**：画笔涂抹后自动修复，提供「污点修复」（平滑扩散，适合小瑕疵）与「内容识别消除」（从周围纹理搜索复制填充，适合物体、水印）
+  - **消除修复**：画笔涂抹后自动修复，提供「AI 智能消除」（内置 MI-GAN 512 模型，本地 CPU 分块生成周围内容，默认模式，适合较大物体、路人、纯色背景；带进度与取消）、「污点修复」（平滑扩散，适合小瑕疵）与「内容识别消除」（从周围纹理搜索复制填充，适合物体、水印）
   - **文档透视校正**：拖动四角对齐纸张边缘做四点透视拉正；支持「自动检测边框」（内置 DocAligner 小模型，离线本地推理，识别后可继续拖动微调），可同时叠加「扫描件·增强」或「扫描件·黑白」
 - **标注与涂鸦**（左侧「标注」标签，10 种工具）：
   - **工具**：选择、画笔、高亮笔（半透明荧光笔，自动切换黄色）、橡皮擦（擦除笔迹并在断开处拆分；碰到形状/箭头/文字整体删除）、直线、箭头、矩形、圆角矩形、椭圆、文字
@@ -72,7 +72,7 @@ Windows（MinGW）下同样在 Git Bash 中执行 `bash scripts/build-ncnn.sh`�
 
 ## 单元测试
 
-覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填、AI 超清放大（模型资源/分块一致性/取消/透明通道/面板控件）及主窗口全流程，共 **14 个测试套件 / 120 个用例**。
+覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填、AI 超清放大（模型资源/分块一致性/取消/透明通道/面板控件）、MI-GAN 智能消除（模型资源/蒙版外接框/推理消除/取消/上限/弹窗交互）及主窗口全流程，共 **15 个测试套件 / 128 个用例**。
 
 ```bash
 bash scripts/build-ncnn.sh
@@ -131,8 +131,8 @@ docker run --rm -v "$PWD":/workspace -w /workspace quay.io/pypa/manylinux2014_x8
 src/
   main.cpp                 应用入口（版本号、翻译路径）
   application.h/.cpp       应用对象
-  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、AI 模型资源、DocAligner、AI 超清放大（SuperRes）、导入导出、快捷键常量
-  models/                  内置 ncnn 模型（DocAligner lcnet100，Apache-2.0；Real-ESRGAN general-x4v3，BSD-3-Clause）
+  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、AI 模型资源、DocAligner、AI 超清放大（SuperRes）、MI-GAN 智能消除（MiganInpaint）、导入导出、快捷键常量
+  models/                  内置 ncnn 模型（DocAligner lcnet100，Apache-2.0；Real-ESRGAN general-x4v3，BSD-3-Clause；MI-GAN 512，MIT / Places2 数据条款见 THIRD_PARTY_NOTICES）
   ui/                      主窗口、工具轨、画布、属性面板、对话框、设计 Token 与图标
   api/imageapi.cpp         原有滤镜算法（保留）
   install/                 桌面入口文件
@@ -151,6 +151,6 @@ debian/                    Debian / Ubuntu 打包配置
 
 ## License
 
-本项目以 GPL-3.0-or-later 发布；第三方组件（ncnn BSD-3-Clause、DocAligner 模型 Apache-2.0、Real-ESRGAN 模型 BSD-3-Clause）见 `THIRD_PARTY_NOTICES.md`。
+本项目以 GPL-3.0-or-later 发布；第三方组件（ncnn BSD-3-Clause、DocAligner 模型 Apache-2.0、Real-ESRGAN 模型 BSD-3-Clause、MI-GAN 512 模型 MIT / Places2 数据条款提示）见 `THIRD_PARTY_NOTICES.md`。
 
 GPLv3+ · Copyright (C) 2020 ~ 2022 LiuMingHang
