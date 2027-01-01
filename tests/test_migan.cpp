@@ -64,6 +64,7 @@ private slots:
     void modelResources();
     void maskBoundsAndTileCount();
     void inpaintRemovesObject();
+    void softMaskBinarized();
     void cancelStopsWork();
     void invalidInputs();
     void repairDialogAiMode();
@@ -127,6 +128,31 @@ void TestMigan::inpaintRemovesObject()
     const double after = redExcess(res.image, inner);
     QVERIFY2(before > 100.0, qPrintable(QString::number(before)));
     QVERIFY2(after < 35.0, qPrintable(QStringLiteral("before %1 after %2").arg(before).arg(after)));
+}
+
+void TestMigan::softMaskBinarized()
+{
+    // 画笔蒙版带软边：中心 200（>=128 视为涂抹），外圈 90（<128 视为保留）
+    const QImage src = makeSceneWithObject();
+    QImage soft(src.size(), QImage::Format_Grayscale8);
+    soft.fill(0);
+    for (int y = 38; y < 82; ++y)
+        for (int x = 54; x < 106; ++x)
+            soft.scanLine(y)[x] = 200;
+    for (int y = 34; y < 86; ++y)
+        for (int x = 50; x < 110; ++x)
+            if (soft.constScanLine(y)[x] == 0)
+                soft.scanLine(y)[x] = 90;
+
+    const MiganResult res = MiganInpaint::instance().inpaint(src, soft);
+    QVERIFY2(res.ok, qPrintable(res.error));
+    const QRect inner(62, 46, 40, 28);
+    const double before = redExcess(src, inner);
+    const double after = redExcess(res.image, inner);
+    QVERIFY2(before > 100.0, qPrintable(QString::number(before)));
+    QVERIFY2(after < 35.0, qPrintable(QStringLiteral("soft mask before %1 after %2").arg(before).arg(after)));
+    // 低于阈值的羽化外圈应保持原值
+    QCOMPARE(res.image.pixel(51, 35), src.pixel(51, 35));
 }
 
 void TestMigan::cancelStopsWork()

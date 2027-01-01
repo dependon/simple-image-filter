@@ -183,7 +183,20 @@ MiganResult MiganInpaint::inpaint(const QImage &image, const QImage &maskGray,
         result.error = QStringLiteral("蒙版尺寸与图片不一致");
         return result;
     }
-    const QRect bounds = maskBounds(maskGray);
+    // MI-GAN 训练输入为二值 hole 掩膜；画笔产生的软边灰度需阈值化，
+    // 否则半透明过渡区会让模型补出门窗等结构伪影。
+    const QImage rawGray = maskGray.format() == QImage::Format_Grayscale8
+        ? maskGray
+        : maskGray.convertToFormat(QImage::Format_Grayscale8);
+    QImage gray(rawGray.size(), QImage::Format_Grayscale8);
+    for (int y = 0; y < rawGray.height(); ++y) {
+        const uchar *srcRow = rawGray.constScanLine(y);
+        uchar *dstRow = gray.scanLine(y);
+        for (int x = 0; x < rawGray.width(); ++x)
+            dstRow[x] = srcRow[x] >= 128 ? 255 : 0;
+    }
+
+    const QRect bounds = maskBounds(gray);
     if (bounds.isEmpty()) {
         result.error = QStringLiteral("请先涂抹需要消除的区域");
         return result;
@@ -233,9 +246,6 @@ MiganResult MiganInpaint::inpaint(const QImage &image, const QImage &maskGray,
     }
 
     const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
-    const QImage gray = maskGray.format() == QImage::Format_Grayscale8
-        ? maskGray
-        : maskGray.convertToFormat(QImage::Format_Grayscale8);
     const int W = rgb.width();
     const int H = rgb.height();
 
