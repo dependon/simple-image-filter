@@ -592,8 +592,13 @@ void AnnotationView::adjustTextEditorSize()
     const QFontMetrics fm(m_textEdit->font());
     const QStringList lines = m_textEdit->toPlainText().split(QLatin1Char('\n'));
     int maxW = 60;
-    for (const QString &ln : lines)
+    for (const QString &ln : lines) {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
         maxW = std::max(maxW, fm.horizontalAdvance(ln));
+#else
+        maxW = std::max(maxW, fm.width(ln));
+#endif
+    }
     const int count = std::max(1, static_cast<int>(lines.size()));
     const int w = std::min(460, std::max(84, maxW + 30));
     const int h = std::max(fm.height() + 8, count * fm.lineSpacing() + 10);

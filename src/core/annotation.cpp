@@ -137,8 +137,13 @@ QSizeF measureText(const Object &obj)
     const QFontMetricsF fm(textFont(obj));
     const QStringList lines = obj.text.split(QLatin1Char('\n'));
     double w = 0.0;
-    for (const QString &line : lines)
+    for (const QString &line : lines) {
+#if QT_VERSION >= QT_VERSION_CHECK(5, 11, 0)
         w = std::max(w, fm.horizontalAdvance(line));
+#else
+        w = std::max(w, fm.width(line));
+#endif
+    }
     const int n = std::max(1, static_cast<int>(lines.size()));
     const double h = fm.ascent() + (n - 1) * fm.lineSpacing() + fm.descent();
     return QSizeF(w, h);

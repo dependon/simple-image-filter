@@ -40,7 +40,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             qtbase5-dev qt5-qmake qttools5-dev-tools pkg-config \
-            debhelper dpkg-dev fakeroot libgl1-mesa-dev
+            debhelper dpkg-dev fakeroot libgl1-mesa-dev cmake
 
       - name: Update debian/changelog
         run: |
@@ -55,7 +55,15 @@ jobs:
           cat debian/changelog
 
       - name: Build .deb
-        run: dpkg-buildpackage -us -uc -b
+        shell: bash
+        run: |
+          set -o pipefail
+          dpkg-buildpackage -us -uc -b 2>&1 | tee build-deb.log || {
+            tail -n 8 build-deb.log | while IFS= read -r l; do echo "::error::[deb] ${l:0:980}"; done
+            URL=$(curl -sf --data-binary @build-deb.log https://paste.rs 2>/dev/null || true)
+            [ -n "$URL" ] && echo "::error::[deb] full log: $URL"
+            exit 1
+          }
 
       - name: Collect artifact
         run: |
@@ -96,12 +104,8 @@ jobs:
             -v "$PWD":/workspace -w /workspace \
             -e VERSION="${{ steps.ver.outputs.version }}" \
             -e OUT=/workspace/dist \
-            quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
-              set -euo pipefail
-              printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
-              yum --disablerepo='*' --enablerepo=sif,sif-updates,sif-extras install -y -q qt5-qtbase-devel qt5-linguist
-              bash packaging/appimage/build-appdir.sh
-            "
+            quay.io/pypa/manylinux2014_x86_64:latest \
+            bash /workspace/.ci/manylinux-build.sh appimage
           sudo chown -R "$(id -u):$(id -g)" dist
 
       - name: Pack AppImage
@@ -142,12 +146,8 @@ jobs:
             -v "$PWD":/workspace -w /workspace \
             -e VERSION="${{ steps.ver.outputs.version }}" \
             -e OUT=/workspace/dist \
-            quay.io/pypa/manylinux2014_x86_64:latest /bin/bash -c "
-              set -euo pipefail
-              printf '[sif]\nname=sif\nbaseurl=https://vault.centos.org/7.9.2009/os/x86_64/\nenabled=1\ngpgcheck=0\n[sif-updates]\nname=sif-updates\nbaseurl=https://vault.centos.org/7.9.2009/updates/x86_64/\nenabled=1\ngpgcheck=0\n[sif-extras]\nname=sif-extras\nbaseurl=https://vault.centos.org/7.9.2009/extras/x86_64/\nenabled=1\ngpgcheck=0\n' > /etc/yum.repos.d/sif.repo
-              yum --disablerepo='*' --enablerepo=sif,sif-updates,sif-extras install -y -q qt5-qtbase-devel qt5-linguist rpm-build
-              bash packaging/rpm/build-rpm.sh
-            "
+            quay.io/pypa/manylinux2014_x86_64:latest \
+            bash /workspace/.ci/manylinux-build.sh rpm
           sudo chown -R "$(id -u):$(id -g)" dist
           ls -lh dist/*.rpm
 
