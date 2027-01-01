@@ -14,6 +14,8 @@ QStringList builtinModels()
     return {
         QStringLiteral("docaligner_lcnet100.param"),
         QStringLiteral("docaligner_lcnet100.bin"),
+        QStringLiteral("realesr_general_x4v3.param"),
+        QStringLiteral("realesr_general_x4v3.bin"),
     };
 }
 

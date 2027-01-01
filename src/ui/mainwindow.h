@@ -66,6 +66,7 @@ private:
     void discardAnnotationMode();    // 换图/粘贴/撤销主图时丢弃标注会话
     void bakeAnnotation();           // 点「合并到图像」：提交并回到调整页
     bool isAnnotationMode() const { return m_annotationMode; }
+    void runAiUpscale(int factor);
     Qt::Edges edgeAt(const QPoint &pos) const;
 
     CanvasWidget *m_canvas = nullptr;

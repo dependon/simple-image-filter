@@ -7,6 +7,7 @@
 #include "inspectorpanel.h"
 #include "dialogs.h"
 #include "localdialogs.h"
+#include "core/superres.h"
 #include "annotationview.h"
 #include "annotationpanel.h"
 #include "core/shortcuts.h"
@@ -32,6 +33,7 @@
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QProgressDialog>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QScreen>
@@ -587,6 +589,72 @@ void MainWindow::buildUi()
             smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
         commitImage(result, QStringLiteral("调整尺寸"));
     });
+    connect(m_inspector, &InspectorPanel::aiUpscaleRequested, this,
+            [this](int factor) { runAiUpscale(factor); });
+}
+
+void MainWindow::runAiUpscale(int factor)
+{
+    if (m_committed.isNull() || m_annotationMode)
+        return;
+    flushInspectorSession();
+
+    QString limitError;
+    if (!SuperRes::withinLimits(m_committed.size(), factor, &limitError)) {
+        QMessageBox::warning(this, QStringLiteral("AI 超清放大"), limitError);
+        return;
+    }
+    const QSize outSize = SuperRes::outputSize(m_committed.size(), factor);
+    const qint64 inPixels = static_cast<qint64>(m_committed.width()) * m_committed.height();
+    if (inPixels > 1500000) {
+        const auto ret = QMessageBox::question(
+            this, QStringLiteral("AI 超清放大"),
+            QStringLiteral("当前图片 %1 × %2 将放大到 %3 × %4。\n"
+                           "本地 CPU 推理大图可能需要数分钟，期间可随时取消；建议先裁剪到需要的区域再放大。\n\n是否继续？")
+                .arg(m_committed.width()).arg(m_committed.height())
+                .arg(outSize.width()).arg(outSize.height()),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (ret != QMessageBox::Yes)
+            return;
+    }
+
+    QProgressDialog dlg(QStringLiteral("准备 AI 超清放大…"), QStringLiteral("取消"), 0, 0, this);
+    dlg.setWindowTitle(QStringLiteral("AI 超清放大"));
+    dlg.setWindowModality(Qt::WindowModal);
+    dlg.setMinimumDuration(0);
+    dlg.setAutoClose(false);
+    dlg.setAutoReset(false);
+    dlg.setValue(0);
+    dlg.show();
+
+    QApplication::setOverrideCursor(Qt::BusyCursor);
+    const SuperResResult res = SuperRes::instance().upscale(
+        m_committed, SuperResOptions{factor},
+        [&dlg](int done, int total) {
+            if (done == 0)
+                dlg.setMaximum(std::max(1, total));
+            dlg.setValue(done);
+            if (done >= total)
+                dlg.setLabelText(QStringLiteral("正在合成结果…"));
+            else if (done == 0)
+                dlg.setLabelText(QStringLiteral("正在初始化推理…"));
+            else
+                dlg.setLabelText(QStringLiteral("AI 超清放大中… 已处理 %1 / %2 块").arg(done).arg(total));
+            QCoreApplication::processEvents();
+            return !dlg.wasCanceled();
+        });
+    QApplication::restoreOverrideCursor();
+    dlg.close();
+
+    if (res.cancelled)
+        return;
+    if (!res.ok) {
+        QMessageBox::warning(this, QStringLiteral("AI 超清放大失败"), res.error);
+        return;
+    }
+    commitImage(res.image, QStringLiteral("AI 超清放大"));
+    if (m_canvas)
+        m_canvas->fitWindow();
 }
 
 void MainWindow::bindShortcuts()

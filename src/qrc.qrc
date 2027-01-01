@@ -12,5 +12,7 @@
         <file>icon/simple-image-filter.png</file>
         <file>models/docaligner_lcnet100.param</file>
         <file>models/docaligner_lcnet100.bin</file>
+        <file>models/realesr_general_x4v3.param</file>
+        <file>models/realesr_general_x4v3.bin</file>
     </qresource>
 </RCC>

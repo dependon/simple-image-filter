@@ -17,6 +17,7 @@
   - **特效**：金属质感、反色、拉普拉斯锐化、Sobel 边缘、轮廓提取、二值化、色相旋转、浮雕
   - **黑白**：经典黑白、柔灰黑白、高反差黑白
 - **裁剪与尺寸**：「裁剪画面」（框选构图）与「调整尺寸」（在裁剪标签内直接输入宽高像素，不弹窗）明确分离
+- **AI 超清放大**（裁剪标签）：内置 Real-ESRGAN general-x4v3 小模型，本地 CPU 分块推理，支持 2× / 4×；输出超限时禁用并提示，过程可取消，结果可一步撤销
 - **局部编辑**（左侧「局部」标签）：
   - **局部调整**：画笔 / 线性渐变 / 径向渐变蒙版，支持羽化、反转蒙版、橡皮擦；局部效果含模糊、马赛克、提亮、压暗、增饱和、降饱和、暖色、冷色、锐化、局部黑白，实时预览并作为一步撤销
   - **消除修复**：画笔涂抹后自动修复，提供「污点修复」（平滑扩散，适合小瑕疵）与「内容识别消除」（从周围纹理搜索复制填充，适合物体、水印）
@@ -71,7 +72,7 @@ Windows（MinGW）下同样在 Git Bash 中执行 `bash scripts/build-ncnn.sh`�
 
 ## 单元测试
 
-覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填及主窗口全流程，共 **13 个测试套件 / 110 个用例**。
+覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填、AI 超清放大（模型资源/分块一致性/取消/透明通道/面板控件）及主窗口全流程，共 **14 个测试套件 / 120 个用例**。
 
 ```bash
 bash scripts/build-ncnn.sh
@@ -85,7 +86,7 @@ QT_QPA_PLATFORM=offscreen ./unit_tests
 
 仓库通过 Gitee 镜像同步到 GitHub（`dependon/simple-image-filter`）。
 
-- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上先构建 ncnn 静态库，再编译并运行全部 110 个单元测试。
+- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上先构建 ncnn 静态库，再编译并运行全部 120 个单元测试。
 - `.github/workflows/release.yml`：推送版本 tag（`2.0.0` 或 `v2.0.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
 
 | 产物 | 构建环境 | 说明 |
@@ -130,15 +131,15 @@ docker run --rm -v "$PWD":/workspace -w /workspace quay.io/pypa/manylinux2014_x8
 src/
   main.cpp                 应用入口（版本号、翻译路径）
   application.h/.cpp       应用对象
-  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、AI 模型资源与 DocAligner、导入导出、快捷键常量
-  models/                  内置 ncnn 模型（DocAligner lcnet100 param/bin，Apache-2.0）
+  core/                    撤销栈、异步滤镜管线、裁剪几何、局部编辑（蒙版/修复/透视）、标注（对象模型/渲染/橡皮擦）、AI 模型资源、DocAligner、AI 超清放大（SuperRes）、导入导出、快捷键常量
+  models/                  内置 ncnn 模型（DocAligner lcnet100，Apache-2.0；Real-ESRGAN general-x4v3，BSD-3-Clause）
   ui/                      主窗口、工具轨、画布、属性面板、对话框、设计 Token 与图标
   api/imageapi.cpp         原有滤镜算法（保留）
   install/                 桌面入口文件
   icon/                    应用图标（原图 / 256px / ico）
-tests/                     QtTest 单元测试（13 个套件 / 110 个用例）
+tests/                     QtTest 单元测试（14 个套件 / 120 个用例）
 third_party/ncnn/          ncnn 20261020 源码（BSD-3-Clause，静态库由 scripts/build-ncnn.sh 构建）
-tools/ai/                  AI 模型转换脚本与说明（DocAligner ONNX 改写等）
+tools/ai/                  AI 模型转换脚本与说明（DocAligner ONNX 改写、Real-ESRGAN 转换说明等）
 scripts/                   ncnn 构建脚本
 packaging/
   appimage/                AppDir 构建与 AppImage 打包脚本
@@ -150,6 +151,6 @@ debian/                    Debian / Ubuntu 打包配置
 
 ## License
 
-本项目以 GPL-3.0-or-later 发布；第三方组件（ncnn BSD-3-Clause、DocAligner 模型 Apache-2.0）见 `THIRD_PARTY_NOTICES.md`。
+本项目以 GPL-3.0-or-later 发布；第三方组件（ncnn BSD-3-Clause、DocAligner 模型 Apache-2.0、Real-ESRGAN 模型 BSD-3-Clause）见 `THIRD_PARTY_NOTICES.md`。
 
 GPLv3+ · Copyright (C) 2020 ~ 2022 LiuMingHang

@@ -65,6 +65,7 @@ SOURCES += \
     core/annotation.cpp \
     core/aimodels.cpp \
     core/docaligner.cpp \
+    core/superres.cpp \
     core/cropgeometry.cpp \
     core/imageio.cpp \
     ui/theme.cpp \
@@ -90,6 +91,7 @@ HEADERS += \
     core/annotation.h \
     core/aimodels.h \
     core/docaligner.h \
+    core/superres.h \
     core/cropgeometry.h \
     core/imageio.h \
     ui/theme.h \

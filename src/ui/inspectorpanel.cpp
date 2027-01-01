@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 #include "inspectorpanel.h"
+#include "core/superres.h"
 #include "annotationpanel.h"
 #include "theme.h"
 #include "icons.h"
@@ -696,6 +697,36 @@ void InspectorPanel::buildCropTab()
     m_applyResize = primaryButton(QStringLiteral("应用尺寸"), page);
     m_applyResize->setObjectName(QStringLiteral("applyResizeButton"));
     lay->addWidget(m_applyResize);
+
+    // ---------- AI 超清放大 ----------
+    auto *aiDivider = new QFrame(page);
+    aiDivider->setObjectName(QStringLiteral("divider"));
+    aiDivider->setFixedHeight(1);
+    aiDivider->setStyleSheet(QStringLiteral("background: #2C323C; border: 0;"));
+    lay->addWidget(aiDivider);
+    lay->addWidget(sectionLabel(QStringLiteral("AI 超清放大"), page));
+
+    m_aiFactor = new QComboBox(page);
+    m_aiFactor->setObjectName(QStringLiteral("aiUpscaleFactor"));
+    m_aiFactor->addItem(QStringLiteral("4×（模型原生超清）"), 4);
+    m_aiFactor->addItem(QStringLiteral("2×（4× 降采样，更细腻）"), 2);
+    lay->addWidget(m_aiFactor);
+
+    m_aiInfo = new QLabel(QStringLiteral("当前 —"), page);
+    m_aiInfo->setObjectName(QStringLiteral("aiUpscaleInfo"));
+    m_aiInfo->setWordWrap(true);
+    m_aiInfo->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px;"));
+    lay->addWidget(m_aiInfo);
+
+    m_aiUpscale = primaryButton(QStringLiteral("AI 超清放大"), page);
+    m_aiUpscale->setObjectName(QStringLiteral("aiUpscaleButton"));
+    m_aiUpscale->setToolTip(QStringLiteral("使用内置 Real-ESRGAN 小模型在本地重建细节，放大后仍可撤销"));
+    lay->addWidget(m_aiUpscale);
+
+    auto *aiHint = new QLabel(QStringLiteral("内置 Real-ESRGAN general-x4v3 小模型，本地 CPU 推理、无需联网；大图耗时较长，可先裁剪再放大。"), page);
+    aiHint->setWordWrap(true);
+    aiHint->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px; line-height: 1.7;"));
+    lay->addWidget(aiHint);
     lay->addStretch();
 
     connect(cropBtn, &QPushButton::clicked, this, [this] {
@@ -730,7 +761,14 @@ void InspectorPanel::buildCropTab()
         const bool smooth = m_resizeInterp->currentData().toInt() != 0;
         emit resizeRequested(target, smooth);
     });
+    connect(m_aiUpscale, &QPushButton::clicked, this, [this] {
+        if (!m_docSize.isValid() || m_docSize.isEmpty() || !m_aiFactor) return;
+        emit aiUpscaleRequested(m_aiFactor->currentData().toInt());
+    });
+    connect(m_aiFactor, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+            [this](int) { updateAiUpscaleUi(); });
     updateResizeButton();
+    updateAiUpscaleUi();
 }
 
 void InspectorPanel::buildLocalTab()
@@ -842,6 +880,7 @@ void InspectorPanel::setDocumentSize(const QSize &size)
         m_sizeUpdating = false;
         if (m_resizeInfo) m_resizeInfo->setText(QStringLiteral("当前 —"));
         updateResizeButton();
+        updateAiUpscaleUi();
         return;
     }
     m_sizeUpdating = true;
@@ -858,6 +897,32 @@ void InspectorPanel::setDocumentSize(const QSize &size)
         m_lockAspect->setToolTip(QStringLiteral("当前比例 %1 : 1").arg(QString::number(ratio, 'f', 2)));
     }
     updateResizeButton();
+    updateAiUpscaleUi();
+}
+
+void InspectorPanel::updateAiUpscaleUi()
+{
+    if (!m_aiUpscale || !m_aiInfo || !m_aiFactor) return;
+    const int factor = m_aiFactor->currentData().toInt();
+    if (!m_docSize.isValid() || m_docSize.isEmpty()) {
+        m_aiInfo->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px;"));
+        m_aiInfo->setText(QStringLiteral("当前 —"));
+        m_aiUpscale->setEnabled(false);
+        return;
+    }
+    QString error;
+    if (!SuperRes::withinLimits(m_docSize, factor, &error)) {
+        m_aiInfo->setStyleSheet(QStringLiteral("color: #E2A85C; font-size: 11px;"));
+        m_aiInfo->setText(error);
+        m_aiUpscale->setEnabled(false);
+        return;
+    }
+    const QSize out = SuperRes::outputSize(m_docSize, factor);
+    m_aiInfo->setStyleSheet(QStringLiteral("color: #717A89; font-size: 11px;"));
+    m_aiInfo->setText(QStringLiteral("当前 %1 × %2 → %3 × %4 px（%5×）")
+                          .arg(m_docSize.width()).arg(m_docSize.height())
+                          .arg(out.width()).arg(out.height()).arg(factor));
+    m_aiUpscale->setEnabled(true);
 }
 
 void InspectorPanel::updateResizeButton()

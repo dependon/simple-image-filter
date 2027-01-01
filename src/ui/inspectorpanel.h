@@ -54,6 +54,7 @@ signals:
     void flipRequested(Qt::Orientation orientation);
     void cropDialogRequested(double aspectRatio, CropShape outputShape);
     void resizeRequested(const QSize &size, bool smooth);
+    void aiUpscaleRequested(int factor);
     void localAdjustRequested();
     void repairRequested();
     void perspectiveRequested();
@@ -78,6 +79,7 @@ private:
     void refreshFilterSelection();
     void applyCategoryFilter(int category);
     void updateResizeButton();
+    void updateAiUpscaleUi();
 
     QTabWidget *m_tabs = nullptr;
     QButtonGroup *m_categoryGroup = nullptr;
@@ -104,6 +106,11 @@ private:
     QComboBox *m_resizeInterp = nullptr;
     QPushButton *m_applyResize = nullptr;
     QLabel *m_resizeInfo = nullptr;
+
+    // 裁剪标签内的「AI 超清放大」控件
+    QComboBox *m_aiFactor = nullptr;
+    QPushButton *m_aiUpscale = nullptr;
+    QLabel *m_aiInfo = nullptr;
     QSize m_docSize;
     AnnotationPanel *m_annotPanel = nullptr;
     bool m_sizeUpdating = false;
