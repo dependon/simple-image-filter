@@ -338,11 +338,15 @@ MiganResult MiganInpaint::inpaint(const QImage &image, const QImage &maskGray,
         }
     }
 
+    // 只回写涂抹区域：ROI 中的上下文像素一律保持原值，避免模型在洞外产生幻觉内容
     QImage outImage = image.convertToFormat(QImage::Format_ARGB32);
     for (int y = roi.top(); y < roi.bottom(); ++y) {
         QRgb *dst = reinterpret_cast<QRgb *>(outImage.scanLine(y));
+        const uchar *mrow = gray.constScanLine(y);
         const int ry = y - roi.top();
         for (int x = roi.left(); x < roi.right(); ++x) {
+            if (mrow[x] == 0)
+                continue;
             const size_t idx = static_cast<size_t>(ry) * rw + (x - roi.left());
             const float w = wsum[idx];
             if (w <= 1e-4f)
