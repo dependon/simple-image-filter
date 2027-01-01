@@ -304,6 +304,30 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Resolve release notes
+        id: notes
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          if [ ! -f "release-notes/${VERSION}.md" ]; then
+            mkdir -p release-notes
+            {
+              echo "## simple-image-filter ${VERSION}"
+              echo
+              echo "### 下载 / Downloads"
+              echo
+              echo "| 平台 | 文件 |"
+              echo "| --- | --- |"
+              echo "| Debian / Ubuntu | \`simple-image-filter_${VERSION}_amd64.deb\` |"
+              echo "| 通用 Linux（AppImage，glibc 2.17+） | \`simple-image-filter-${VERSION}-x86_64.AppImage\` |"
+              echo "| CentOS 7 / RHEL 7（RPM） | \`simple-image-filter-${VERSION}-1.el7.x86_64.rpm\` |"
+              echo "| Windows x64（便携版） | \`simple-image-filter-${VERSION}-windows-x64.zip\` |"
+              echo "| Windows x64（安装包） | \`simple-image-filter-${VERSION}-windows-x64-setup.exe\` |"
+            } > release-notes/.generated.md
+          fi
+          NOTES="release-notes/${VERSION}.md"
+          [ -f "$NOTES" ] || NOTES="release-notes/.generated.md"
+          echo "body_path=$NOTES" >> "$GITHUB_OUTPUT"
+
       - name: List release files
         run: ls -lh dist
 
@@ -312,6 +336,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: simple-image-filter ${{ steps.ver.outputs.version }}
+          body_path: ${{ steps.notes.outputs.body_path }}
           body: |
             ## simple-image-filter ${{ steps.ver.outputs.version }}
 

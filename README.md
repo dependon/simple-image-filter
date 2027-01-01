@@ -55,7 +55,7 @@ bash scripts/build-ncnn.sh
 
 # 再构建应用
 mkdir build && cd build
-qmake ../simple-image-filter-process.pro VERSION=2.0.0
+qmake ../simple-image-filter-process.pro VERSION=2.1.0
 make -j4
 ```
 
@@ -65,14 +65,14 @@ Windows（MinGW）下同样在 Git Bash 中执行 `bash scripts/build-ncnn.sh`�
 
 | 参数 | 说明 |
 |---|---|
-| `VERSION=2.0.0` | 指定写入程序的版本号（默认 `2.0.0`） |
+| `VERSION=2.1.0` | 指定写入程序的版本号（默认 `2.1.0`） |
 | `CONFIG+=use_dtk` | 在提供 `dtkwidget` 的环境中启用 DTK（默认关闭） |
 | `CONFIG+=no_openmp` | 关闭 OpenMP（旧工具链 / 精简构建） |
 | `CONFIG+=static_libstdcpp` | 静态链接 libstdc++/libgcc（兼容旧版发行版） |
 
 ## 单元测试
 
-覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填、AI 超清放大（模型资源/分块一致性/取消/透明通道/面板控件）、MI-GAN 智能消除（模型资源/蒙版外接框/推理消除/软边蒙版二值化/取消/上限/弹窗交互）及主窗口全流程，共 **15 个测试套件 / 129 个用例**。
+覆盖撤销栈、滤镜管线与异步仲裁、快捷键单一数据源、裁剪几何、图像导入导出、画布、裁剪画布/弹窗、属性面板、对话框、标注模型与渲染、标注画布交互、DocAligner 后处理/模型推理/透视弹窗自动预填、AI 超清放大（模型资源/分块一致性/取消/透明通道/面板控件）、MI-GAN 智能消除（模型资源/蒙版外接框/推理消除/软边蒙版二值化/门窗幻觉回归/取消/上限/弹窗交互）及主窗口全流程，共 **15 个测试套件 / 130 个用例**。
 
 ```bash
 bash scripts/build-ncnn.sh
@@ -86,8 +86,8 @@ QT_QPA_PLATFORM=offscreen ./unit_tests
 
 仓库通过 Gitee 镜像同步到 GitHub（`dependon/simple-image-filter`）。
 
-- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上先构建 ncnn 静态库，再编译并运行全部 120 个单元测试。
-- `.github/workflows/release.yml`：推送版本 tag（`2.0.0` 或 `v2.0.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
+- `.github/workflows/ci-build.yml`：推送到 `master`、提交 PR 或推送版本 tag 时，在 Linux（Qt 5.15，无 DTK）与 Windows（Qt 6.8.3 MinGW）上先构建 ncnn 静态库，再编译并运行全部 130 个单元测试。
+- `.github/workflows/release.yml`：推送版本 tag（`2.1.0` 或 `v2.1.0`）时构建四类安装包并创建 GitHub Release；也可在 Actions 页面手动运行 `Release` 工作流并填写版本号。
 
 | 产物 | 构建环境 | 说明 |
 |---|---|---|
@@ -101,11 +101,11 @@ QT_QPA_PLATFORM=offscreen ./unit_tests
 
 ```bash
 # 本地打 tag 并推送；Gitee 会同步到 GitHub 并触发 Release 工作流
-git tag 2.0.0
+git tag v2.1.0
 git push origin master --tags
 ```
 
-若 Gitee 镜像未同步 tag，可在 GitHub Actions 中手动执行 `Release` 工作流并填写 `version=2.0.0`。
+若 Gitee 镜像未同步 tag，可在 GitHub Actions 中手动执行 `Release` 工作流并填写 `version=2.1.0`。
 
 ### 本地打包脚本
 

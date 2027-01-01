@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 在 CentOS 7 / manylinux2014 容器内构建 RPM 包。
-# 用法：VERSION=2.0.0 bash packaging/rpm/build-rpm.sh
+# 用法：VERSION=2.1.0 bash packaging/rpm/build-rpm.sh
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-VERSION="${VERSION:-2.0.0}"
+VERSION="${VERSION:-2.1.0}"
 OUT="${OUT:-$ROOT/dist}"
 TOPDIR="${RPM_TOPDIR:-/tmp/rpmbuild}"
 

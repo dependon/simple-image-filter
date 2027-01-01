@@ -1,4 +1,4 @@
-%{!?_version:%global _version 2.0.0}
+%{!?_version:%global _version 2.1.0}
 
 Name:           simple-image-filter
 Version:        %{_version}

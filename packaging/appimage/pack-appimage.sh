@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-VERSION="${VERSION:-2.0.0}"
+VERSION="${VERSION:-2.1.0}"
 OUT="${OUT:-$ROOT/dist}"
 APPDIR="${APPDIR:-$OUT/AppDir}"
 TOOLS="${APPIMAGE_TOOLS:-$OUT/appimage-tools}"

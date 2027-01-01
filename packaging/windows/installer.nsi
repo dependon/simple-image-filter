@@ -1,13 +1,13 @@
 ; NSIS installer script for simple-image-filter (Windows x64)
 ; Build with:
-;   makensis -DVERSION=2.0.0 -DAPP_DIR=dist\simple-image-filter ^
-;            -DOUT_FILE=dist\simple-image-filter-2.0.0-windows-x64-setup.exe ^
+;   makensis -DVERSION=2.1.0 -DAPP_DIR=dist\simple-image-filter ^
+;            -DOUT_FILE=dist\simple-image-filter-2.1.0-windows-x64-setup.exe ^
 ;            packaging\windows\installer.nsi
 
 Unicode True
 
 !ifndef VERSION
-  !define VERSION "2.0.0"
+  !define VERSION "2.1.0"
 !endif
 !ifndef APP_DIR
   !define APP_DIR "dist\simple-image-filter"

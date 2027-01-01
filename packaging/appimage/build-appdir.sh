@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # 构建便携 AppDir（面向 Qt5 环境，推荐在 CentOS 7 / manylinux2014 容器内运行，
 # 以产出仅依赖 glibc 2.17+ 的通用 AppImage）。
-# 用法：VERSION=2.0.0 bash packaging/appimage/build-appdir.sh
+# 用法：VERSION=2.1.0 bash packaging/appimage/build-appdir.sh
 # 产物：dist/AppDir（随后由 pack-appimage.sh 压成 .AppImage）
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-VERSION="${VERSION:-2.0.0}"
+VERSION="${VERSION:-2.1.0}"
 OUT="${OUT:-$ROOT/dist}"
 APPDIR="$OUT/AppDir"
 BUILD="$OUT/build-appimage"

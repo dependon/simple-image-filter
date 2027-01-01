@@ -14,7 +14,7 @@ CONFIG -= app_bundle
 CONFIG += c++17 link_pkgconfig
 
 # 版本号：可在命令行以 VERSION=x.y.z 覆盖（CI / 打包脚本使用）
-isEmpty(VERSION): VERSION = 2.0.0
+isEmpty(VERSION): VERSION = 2.1.0
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 
 # OpenMP 默认启用；CentOS 7 等旧工具链下可用 CONFIG+=no_openmp 关闭
